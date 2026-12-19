@@ -1,6 +1,7 @@
-# Saltwick Harbor
+# The Forest House
 
-A first-person VR fishing village for phone goggles: walk the pier, fish, sell the catch, buy better gear.
+A walk in VR for phone goggles: a timber-and-stone house, its terrace over a stream, and the trail up the water.
 
-`index.html` is the whole game (three.js loads from a CDN). This branch holds nothing else; it is served by GitHub Pages
-so the game has an https address, which the phone's motion sensors, microphone and camera need.
+- `index.html` is the page; `lib/` holds three.js (MIT); `assets/` holds the materials, furniture and sky.
+- Everything in `assets/` is from Poly Haven (polyhaven.com), licensed CC0, taken from the zuujis-cc0 mirrors and pmndrs/drei-assets on GitHub and resized.
+- Served by GitHub Pages so the page has an https address, which the phone's motion sensors need.
