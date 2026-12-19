@@ -47,6 +47,22 @@
   #sense { font-size:13px; line-height:1.45; margin:10px 0 0; color:var(--glass); }
   #sense.bad { color:var(--amber); }
   #sense:empty { display:none; }
+  /* goggles fit: the same settings as the panel inside the goggles */
+  #fitBox { margin:12px 0 2px; background:rgba(255,255,255,.05); border-radius:12px; }
+  #fitToggle { display:flex; width:100%; align-items:center; gap:10px; background:transparent; padding:13px 14px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); text-align:left; }
+  #fitToggle::after { content:'▸'; color:var(--glass); font-size:14px; }
+  #fitToggle[aria-expanded="true"]::after { content:'▾'; }
+  #fitSum { flex:1; text-align:right; letter-spacing:0; text-transform:none; color:var(--paper); font-size:13px; }
+  #fitRows { padding:0 14px 12px; }
+  #fitRows p { margin:0 0 10px; font-size:12.5px; line-height:1.45; color:var(--mute); }
+  .fitrow { display:flex; align-items:center; gap:8px; padding:7px 0; border-top:1px solid rgba(255,255,255,.07); }
+  .fitrow > div { flex:1; min-width:0; }
+  .fitrow b { display:block; font-size:14px; font-weight:600; }
+  .fitrow small { display:block; font-size:11.5px; line-height:1.3; color:var(--mute); }
+  .fitrow button { flex:none; width:44px; height:44px; border-radius:10px; background:rgba(255,255,255,.1); font-size:22px; font-weight:700; color:var(--paper); }
+  .fitrow button:active { background:var(--glass); color:#052420; }
+  .fitrow output { flex:none; width:52px; text-align:center; font-size:15px; font-weight:700; color:var(--amber); font-variant-numeric:tabular-nums; }
+  #fitReset { background:transparent; color:var(--mute); font-size:12.5px; text-decoration:underline; padding:8px 0 0; }
   /* goggles mode on a phone held upright: the two pictures only line up with the lenses when the phone is on its side */
   #turn { position:fixed; inset:0; z-index:25; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; background:rgba(6,20,26,.94); color:var(--paper); font-size:20px; font-weight:700; line-height:1.4; }
   @media (orientation: portrait) and (pointer: coarse) { body.vr #turn { display:flex; } }
@@ -64,6 +80,10 @@
     <div class="row"><label>Voice</label><div class="seg" data-opt="voice"><button data-v="eleven">ElevenLabs live</button><button data-v="browser">Browser</button><button data-v="off">Off</button></div></div>
     <div class="row"><label>Fishing rod</label><div class="seg" data-opt="gestures"><button data-v="1">Camera gestures</button><button data-v="0">Voice only</button></div></div>
     <div class="row"><label>Graphics</label><div class="seg" data-opt="quality"><button data-v="auto">Auto</button><button data-v="low">Fast</button><button data-v="high">Sharp</button></div></div>
+    <div id="fitBox" style="display:none">
+      <button id="fitToggle" aria-expanded="false" aria-controls="fitRows"><span>Goggles fit</span><span id="fitSum"></span></button>
+      <div id="fitRows" hidden></div>
+    </div>
     <p class="note" id="note"></p>
     <p id="sense"></p>
     <p id="save"></p>
@@ -71,9 +91,9 @@
     <button id="reset" style="display:none">Start a new game</button>
     <ol class="steps" id="stepsVr">
       <li>Tap <b>Start</b> and allow the microphone and camera.</li>
-      <li>Turn the phone sideways and slip it into your goggles.</li>
-      <li>Line the dashed centre line up with the goggles' divider. Say <b>"wider"</b> or <b>"narrower"</b> until L and R merge.</li>
-      <li>Say <b>"ready"</b>, or look at the START buoy for two seconds.</li>
+      <li>Turn the phone sideways and slip it into your goggles, with the dashed centre line on the goggles' divider.</li>
+      <li>Seeing double, or is it hard to look at? Look at <b>ADJUST VIEW</b>, below on the left, and fit the picture to your goggles.</li>
+      <li>Look at <b>START</b>, below on the right, for two seconds, or say <b>"ready"</b>.</li>
     </ol>
     <ol class="steps" id="stepsMono" style="display:none">
       <li>Tap <b>Start</b>, then drag a finger across the picture to look around.</li>
@@ -120,10 +140,10 @@
 <style>
   /* marks for lining the phone up in the goggles */
   #vrmarks { position:fixed; inset:0; z-index:5; pointer-events:none; display:none; color:rgba(255,255,255,.75); font-size:10px; font-weight:700; letter-spacing:.1em; }
-  #vrmarks i { position:absolute; left:50%; transform:translateX(-50%); font-style:normal; }
+  #vrmarks i { position:absolute; left:var(--mid, 50%); transform:translateX(-50%); font-style:normal; }      /* --mid: where the two pictures meet (goggles fit can slide it) */
   #vrmarks .top { top:5px; } #vrmarks .bot { bottom:5px; }
-  #vrmarks b { position:absolute; left:50%; top:22px; bottom:22px; border-left:2px dashed rgba(255,255,255,.45); display:none; }
-  #vrmarks.calib b { display:block; }
+  #vrmarks b { position:absolute; left:var(--mid, 50%); top:22px; bottom:22px; border-left:2px dashed rgba(255,255,255,.45); display:none; }
+  #vrmarks.calib b, #vrmarks.fit b { display:block; }
 </style>
 <div id="vrmarks"><i class="top">▲ CENTER</i><b></b><i class="bot">▼ CENTER</i></div>
 
@@ -275,7 +295,7 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode or blocked storage: play without saving */ } },
 };
-const opt = Object.assign({ mode: 'vr', voice: 'eleven', gestures: true, quality: 'auto', eyeShift: 0, sound: true }, store.get('saltwick-options-v1') || {});
+const opt = Object.assign({ mode: 'vr', voice: 'eleven', gestures: true, quality: 'auto', sound: true }, store.get('saltwick-options-v1') || {});
 if (!store.get('saltwick-options-v1')) opt.mode = /Android|iPhone|iPad/i.test(navigator.userAgent) && !FRAMED ? 'vr' : 'mono';      // first visit: goggles on a phone, a plain view elsewhere
 const saveOpt = () => store.set('saltwick-options-v1', opt);
 
@@ -1466,7 +1486,7 @@ function updateFX(dt) {
 // ───────── 10_game.js ─────────
 // ───── the player, walking, fishing, shops, bounties ─────
 const player = { x: G.x, z: G.z, y: DECK_Y, yaw: 0, walking: false, path: null, goal: null, rect: null, stuck: 0, stepT: 0, moved: 0 };
-const ui = { toasts: [], card: null, caption: null, heard: null, panel: null, dirty: true, hint: '' };
+const ui = { toasts: [], card: null, caption: null, heard: null, panel: null, dirty: true, hint: '', fitHot: null, fitNote: null, fitLast: null, fitFollow: false };
 const fishing = { state: 'idle', yaw: 0, ox: 0, oz: 0, bx: 0, bz: 0, range: 0, dist: 0, t: 0, biteAt: 0, nib: 0, sp: null, junk: null, kg: 0, tension: 0, reelVoice: false, reelHold: 0, run: 0, warn: 0, nextRun: 0, runsLeft: 0, over: 0, slack: 0, side: 0, mesh: null, show: 0, idle: 0, zone: 's' };
 const forward = yaw => [-Math.sin(yaw), -Math.cos(yaw)];
 let headYaw = 0, headPitch = 0;                    // where the player is looking, updated every frame
@@ -1783,6 +1803,7 @@ function describeState() {
   L.push(`Fishing: ${f.state === 'idle' || f.state === 'landed' ? 'line is in' : f.state === 'fight' ? `fighting a fish ${Math.round(f.dist)} m out, tension ${Math.round(f.tension)}%${f.run > 0 ? ', it is running (hold!)' : ''}` : f.state === 'bite' ? 'a fish is biting right now (hook it!)' : 'line is out, waiting for a bite'}.`);
   L.push(`Bounties from Old Tom: ${G.bounties.map(b => `${bountyText(b)} ${b.claimed ? '(paid)' : b.done ? '(done, claim it)' : `(${Math.min(b.p, b.n)}/${b.n})`} for ${b.reward}g`).join('; ')}.`);
   if (n) L.push(`Standing with ${n.name} (${n.role}).`);
+  if (opt.mode === 'vr') L.push(`Goggles view${ui.panel === 'fit' ? ' (the fit panel is open)' : ''}: ${fitText()}.`);
   if (inRect('tackle', 'tdoor')) L.push('Tackle Box prices: ' + SHOP.map(id => { const it = shopItem(id); return `${it.name} ${it.price}g${it.owned ? ' (owned)' : ''} [${it.desc}]`; }).join('; ') + '.');
   return L.join('\n');
 }
@@ -1865,15 +1886,24 @@ function buildHUD() {
 
 // A journal, bag, bounty list or help sheet floating in front of the player.
 function openPanel(kind) {
+  $('vrmarks').classList.toggle('fit', kind === 'fit'); ui.fitHot = null;
   if (!kind || kind === 'none') { ui.panel = null; panelMesh.visible = false; return 'Closed.'; }
-  ui.panel = kind; drawPanel();
-  const [fx, fz] = forward(headYaw); panelMesh.position.set(player.x + fx * 2.05, player.y + EYE - .02, player.z + fz * 2.05); panelMesh.rotation.y = headYaw; panelMesh.visible = true; ui.px = player.x; ui.pz = player.z;
+  ui.panel = kind; drawPanel(); placePanel(headYaw); panelMesh.visible = true; ui.px = player.x; ui.pz = player.z;
+  if (kind === 'fit') return 'Goggles fit open: ' + fitText() + '.';
   return { journal: `Journal open: ${Object.keys(G.journal).length} of ${FISH.length} species caught.`, bag: 'Bag open. ' + describeState().split('\n').slice(2, 4).join(' '), bounties: 'Bounties: ' + G.bounties.map(b => `${bountyText(b)} (${Math.min(b.p, b.n)}/${b.n})`).join('; ') + '.', help: 'Help sheet open.' }[kind];
+}
+// A panel hangs 2 m in front of the player. The goggles-fit panel is drawn fifteen times as far and as large, so that it
+// sits straight ahead for both eyes, like the horizon, which is what the two pictures are being lined up for. It is also
+// a quarter bigger to look at: its buttons are aimed at by people who cannot yet see clearly.
+function placePanel(yaw) {
+  const fit = ui.panel === 'fit', k = fit ? 15 : 1, [fx, fz] = forward(yaw);
+  panelMesh.position.set(player.x + fx * 2.05 * k, player.y + EYE - .02, player.z + fz * 2.05 * k); panelMesh.rotation.y = yaw; panelMesh.scale.setScalar(fit ? k * 1.25 : 1); panelMesh.material.depthTest = !fit;
 }
 function drawPanel() {
   const g = panelCtx, w = 900, h = 650, kind = ui.panel; g.clearRect(0, 0, w, h);
-  plaque(g, w, h, { journal: `FISH JOURNAL  ${Object.keys(G.journal).length}/${FISH.length}`, bag: 'YOUR BAG', bounties: "OLD TOM'S BOUNTIES", help: 'WHAT YOU CAN SAY' }[kind]);
+  plaque(g, w, h, { journal: `FISH JOURNAL  ${Object.keys(G.journal).length}/${FISH.length}`, bag: 'YOUR BAG', bounties: "OLD TOM'S BOUNTIES", help: 'WHAT YOU CAN SAY', fit: 'GOGGLES FIT' }[kind]);
   g.textBaseline = 'middle';
+  if (kind === 'fit') { drawFitPanel(g, w, h); panelTex.needsUpdate = true; return; }
   if (kind === 'journal') FISH.forEach((s, i) => {
     const col = i < 10 ? 0 : 1, x = 44 + col * 420, y = 112 + (i - col * 10) * 50, j = G.journal[s.id];
     g.fillStyle = RARITY_COL[s.r]; g.beginPath(); g.arc(x + 8, y, 7, 0, TAU); g.fill();
@@ -1893,11 +1923,12 @@ function drawPanel() {
     T(g, 'Old Tom pays out on the Harbour Walk. Say "go to Old Tom", then "claim".', w / 2, 560, 21, '#7de8d0', 'center', 400);
   } else {
     const rows = [['Move', '"walk" · "stop" · "turn around" · "turn left / right"'], ['Travel', '"go to the tackle shop / fish market / Old Tom"', '"go to the pier end / low dock / breakwater"'], ['Fish', '"cast" · "cast far" · "cast short" · "hook!"', '"reel" · "hold" · "cut the line"'],
-      ['Trade', '"buy the ash rod" · "buy worms" · "sell all"', '"use shrimp" · "claim bounties"'], ['Look up', '"journal" · "bag" · "bounties" · "close"'], ['View', '"wider" · "narrower" · "gestures off" · "gestures on"']];
+      ['Trade', '"buy the ash rod" · "buy worms" · "sell all"', '"use shrimp" · "claim bounties"'], ['Look up', '"journal" · "bag" · "bounties" · "close"'], ['View', opt.mode === 'vr' ? '"adjust view" · "gestures off" · "gestures on"' : '"gestures off" · "gestures on"']];
     let y = 118; for (const [a, ...ls] of rows) { T(g, a, 54, y, 24, '#ffcf5c', 'left', 700); for (const l of ls) { T(g, l, 200, y, 23, '#eef3f0', 'left', 400); y += 36; } y += 16; }
     T(g, opt.mode !== 'vr' ? 'On this screen: drag to look, tap villagers, boards and orbs, and use the round buttons.' : opt.gestures ? 'With the camera on: swing your arm to cast or strike, circle your hand to reel.' : 'No voice? Look down: three gaze buttons sit at your belt.', w / 2, 594, 19, '#7de8d0', 'center', 400);
   }
   T(g, opt.mode === 'vr' ? '✕  look here to close' : '✕  tap here to close', w / 2, 628, 16, 'rgba(238,243,240,.55)', 'center', 600);
+  if (kind === 'help' && opt.mode === 'vr') T(g, 'look here to adjust the view  ▸', w - 44, 628, 17, '#ffcf5c', 'right', 700);
   panelTex.needsUpdate = true;
 }
 
@@ -1936,6 +1967,7 @@ function drawHUD() {
   const mr = mono && !tall ? 18 + Math.round(84 / HUD_F) : 18, side = mono && !tall ? Math.round((128 + .21 * innerHeight) / HUD_F) : 24;
   g.clearRect(0, 0, W, H);
   g.shadowColor = 'rgba(0,0,0,.92)'; g.shadowBlur = 8; g.shadowOffsetY = 1; g.textBaseline = 'top';
+  if (ui.panel === 'fit') return drawFitHUD(g);
   if (game.phase === 'calibrate') return drawCalibration(g);
   if (!ui.panel) {       // a journal or bag fills the middle of the view, so the status rows step aside
   // top: gold and level · heading and place · orbs, clock and weather. The heading drops to a row of its own when the three do not fit side by side.
@@ -1983,11 +2015,13 @@ function drawHUD() {
 function drawCalibration(g) {
   const c = game.calib, cx = HUD_W / 2, cy = HUD_H / 2, vr = opt.mode === 'vr';
   T(g, 'SALTWICK HARBOR', cx, 14, 46, '#f3e6c4', 'center', 700, 'Georgia, serif');
-  T(g, vr ? 'Slip the phone into your goggles.' : 'Drag to look around.', cx, 74, 28, '#ffffff', 'center', 700);
-  if (vr) { T(g, 'Seeing double? Say "WIDER" or "NARROWER" until the ring is one.', cx, 112, 23, '#cfe6ee', 'center', 700);
+  const ng = c.nogyro && !input.gyro, sayOk = opt.voice !== 'off' && voice.status !== 'off', fn = ui.fitNote && ui.fitNote.until > ENV.clock;
+  T(g, vr ? 'Slip the phone into your goggles.' : 'Drag to look around.', cx, 72, 30, '#ffffff', 'center', 700);
+  if (vr) { T(g, fn ? ui.fitNote.text : 'Two rings, or hard to look at?', cx, 112, 26, fn ? '#ffcf5c' : '#cfe6ee', 'center', 700);
+    T(g, ng ? 'Tap ADJUST VIEW, below on the left.' : 'Look at ADJUST VIEW, below on the left. Close one eye to aim.', cx, 146, 26, '#cfe6ee', 'center', 700);
+    if (sayOk) T(g, 'Or say "ADJUST VIEW".', cx, 180, 26, '#cfe6ee', 'center', 700);
     g.shadowBlur = 0; g.strokeStyle = 'rgba(95,227,200,.85)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 64, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(cx - 92, cy); g.lineTo(cx - 36, cy); g.moveTo(cx + 36, cy); g.lineTo(cx + 92, cy); g.moveTo(cx, cy - 92); g.lineTo(cx, cy - 36); g.moveTo(cx, cy + 36); g.lineTo(cx, cy + 92); g.stroke(); g.shadowBlur = 8; }
-  const ng = c.nogyro && !input.gyro, sayOk = opt.voice !== 'off' && voice.status !== 'off';
-  T(g, ng ? 'TAP THE SCREEN TO START' : sayOk ? 'Say "READY"  —  or look down at START' : 'Look down at START', cx, 462, 30, '#ffcf5c', 'center', 700);
+  T(g, ng ? 'TAP THE SCREEN TO START' : sayOk ? 'One clear ring?  Say "READY", or look at START below' : 'One clear ring?  Look at START below', cx, 462, 30, '#ffcf5c', 'center', 700);
   // is the view following the head? This is the first thing to check in the goggles.
   T(g, input.gyro ? '✓ Head tracking on' : ng ? 'No motion sensor signal here: drag with a finger to look.' : 'Waiting for the motion sensor…', cx, 504, 24, input.gyro ? '#5fe3c8' : ng ? '#ffb65c' : '#cfe6ee', 'center', 700);
   if (c.note) T(g, c.note, cx, 540, 21, '#ffd9a0', 'center', 700);
@@ -2029,28 +2063,43 @@ function findTarget(o, d) {
   const sphere = (p, r, range, mk) => { const ox = p.x - o.x, oy = p.y - o.y, oz = p.z - o.z, proj = ox * d.x + oy * d.y + oz * d.z; if (proj < .2 || proj > range || proj > bd) return; if (ox * ox + oy * oy + oz * oz - proj * proj < r * r) { bd = proj; best = mk(); } };
   const plane = (b, mk) => { const m = b.mesh, dn = d.dot(b.normal); if (dn > -.05) return; const tt = _v1.copy(m.position).sub(o).dot(b.normal) / dn; if (tt < .2 || tt > 9 || tt > bd) return;
     const hit = _v1.copy(d).multiplyScalar(tt).add(o).sub(m.position), u = hit.dot(b.right), v = hit.y; if (Math.abs(u) > b.w / 2 || Math.abs(v) > b.h / 2) return; const r = mk(u, v); if (r) { bd = tt; best = r; } };
-  if (game.phase === 'calibrate') { sphere(game.calib.buoy, .5, 12, () => ({ id: 'start', label: 'START', dwell: 2, act: () => runCommand('ready') })); return best; }
-  for (const id in NPCS) { const n = NPCS[id]; sphere(n.eye, .42, 7, () => ({ id: 'npc_' + id, label: `${n.name} — talk`, dwell: 1.1, act: () => talkTo(n) })); }
-  for (const ob of ORBS) if (!G.orbs.includes(ob.i)) sphere(ob, .34, 15, () => ({ id: 'orb' + ob.i, label: 'Tide orb', dwell: .55, act: () => takeOrb(ob) }));
-  for (const id in boards) { const b = boards[id]; plane(b, (u, v) => { const py = (.5 - v / b.h) * b.ch, row = b.rows.find(r => py >= r.y0 && py <= r.y1); return row ? { id: id + '_' + row.id, board: b, row: row.id, label: row.label, dwell: row.dwell, act: row.act } : null; }); }
+  if (ui.panel === 'fit') { const t = fitTarget(o, d); if (t || game.phase === 'calibrate') return t; }      // the fit panel covers the view: only its own buttons (and the belt) answer
+  if (game.phase === 'calibrate') {
+    sphere(game.calib.buoy, 6, 60, () => ({ id: 'start', label: 'START', dwell: 2, act: () => runCommand('ready') }));
+    if (opt.mode === 'vr') sphere(game.calib.fit, 6, 60, () => ({ id: 'fitopen', label: 'ADJUST VIEW', dwell: 1.5, act: () => runCommand('fit_open', 'gaze') }));
+    return best;
+  }
+  if (ui.panel !== 'fit') for (const id in NPCS) { const n = NPCS[id]; sphere(n.eye, .42, 7, () => ({ id: 'npc_' + id, label: `${n.name} — talk`, dwell: 1.1, act: () => talkTo(n) })); }
+  if (ui.panel !== 'fit') for (const ob of ORBS) if (!G.orbs.includes(ob.i)) sphere(ob, .34, 15, () => ({ id: 'orb' + ob.i, label: 'Tide orb', dwell: .55, act: () => takeOrb(ob) }));
+  if (ui.panel !== 'fit') for (const id in boards) { const b = boards[id]; plane(b, (u, v) => { const py = (.5 - v / b.h) * b.ch, row = b.rows.find(r => py >= r.y0 && py <= r.y1); return row ? { id: id + '_' + row.id, board: b, row: row.id, label: row.label, dwell: row.dwell, act: row.act } : null; }); }
   if (belt.visible && belt.material.opacity > .6) { const b = { mesh: belt, normal: _v2.set(0, 0, 1).applyEuler(belt.rotation), right: _v3.set(1, 0, 0).applyEuler(belt.rotation), w: 1.08, h: .2475 };
     const dn = d.dot(b.normal); if (dn < -.05) { const tt = _v1.copy(belt.position).sub(o).dot(b.normal) / dn; if (tt > .2 && tt < 3 && tt < bd) { const u = _v1.copy(d).multiplyScalar(tt).add(o).sub(belt.position).dot(b.right), up = _v0.set(0, 1, 0).applyEuler(belt.rotation), v = _v1.copy(d).multiplyScalar(tt).add(o).sub(belt.position).dot(up);
       if (Math.abs(u) < .54 && Math.abs(v) < .124) { const i = clamp(Math.floor((u + .54) / .36), 0, 2), a = contextAction(), cmd = [player.walking || player.path ? 'stop' : 'walk', a.cmd, 'open_help'][i]; bd = tt; best = { id: 'belt' + i + cmd, label: '', dwell: .7, act: () => { const r = runCommand(cmd, 'gaze'); if (i === 1) toast(r, '#cfe6ee', 2.6); } }; } } } }
-  if (ui.panel && panelMesh.visible) sphere(_v2.copy(panelMesh.position).setY(panelMesh.position.y - .6), .13, 4, () => ({ id: 'closepanel', label: 'Close', dwell: .8, act: () => openPanel(null) }));
+  if (ui.panel && ui.panel !== 'fit' && panelMesh.visible) sphere(_v2.copy(panelMesh.position).setY(panelMesh.position.y - .6), .13, 4, () => ({ id: 'closepanel', label: 'Close', dwell: .8, act: () => openPanel(null) }));
+  if (ui.panel === 'help' && opt.mode === 'vr' && panelMesh.visible) { const ry = panelMesh.rotation.y;       // bottom right of the help sheet: on to the goggles fit
+    sphere(_v2.copy(panelMesh.position).add(_v3.set(Math.cos(ry) * .56, -.6, -Math.sin(ry) * .56)), .19, 4, () => ({ id: 'helpfit', label: 'Adjust the goggles view', dwell: 1, act: () => runCommand('fit_open', 'gaze') })); }
   return best;
 }
 function updateGaze(dt) {
   const o = _v0.setFromMatrixPosition(camera.matrixWorld).clone(), d = new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld);
   const tgt = opt.mode === 'vr' || game.phase === 'calibrate' ? findTarget(o, d) : null, hotBoard = tgt?.board || null;
   for (const id in boards) { const b = boards[id], hot = b === hotBoard ? tgt.row : null; if (b.hot !== hot) { b.hot = hot; b.rows = []; b.draw(b.ctx, b.cw, b.ch, b); b.tex.needsUpdate = true; } }
+  const cell = tgt?.cell || null; if (cell !== ui.fitHot) { ui.fitHot = cell; if (ui.panel === 'fit') drawPanel(); }
   if (tgt && gaze.done === tgt.id) { if (gaze.target) { gaze.target = null; ui.dirty = true; } return; }      // already used: look away first
   if (!tgt) { gaze.done = null; gaze.t = 0; if (gaze.target) { gaze.target = null; ui.dirty = true; } return; }
   if (tgt.id !== gaze.target?.id) { gaze.target = tgt; gaze.t = 0; ui.dirty = true; return; }
   gaze.target = tgt; gaze.t += dt; ui.dirty = true;
-  if (gaze.t >= tgt.dwell) { gaze.done = tgt.id; gaze.target = null; gaze.t = 0; sfx.tick(); tgt.act(); }
+  if (gaze.t < tgt.dwell) return;
+  sfx.tick();
+  if (tgt.repeat) gaze.t = tgt.dwell - .5;       // a fit button: keep looking and it steps again every half second
+  else { gaze.done = tgt.id; gaze.target = null; gaze.t = 0; }
+  tgt.act();
 }
+// In the goggles the HUD hangs 2 m away. While the picture is being fitted it is drawn twenty times as far and as large:
+// the same size to look at, but straight ahead for both eyes, so a doubled HUD means the pictures are too far apart.
+function placeHUD() { const far = opt.mode === 'vr' && (game.phase === 'calibrate' || ui.panel === 'fit') ? 20 : 1; hud.position.z = -2 * far; hud.scale.setScalar(view.hudScale * far); }
 function updateHUD(dt) {
-  hudT -= dt;
+  hudT -= dt; placeHUD();
   if (ui.panel && Math.hypot(player.x - ui.px, player.z - ui.pz) > 2.2) openPanel(null);
   if (hudT <= 0 || (ui.dirty && hudT < .09)) { hudT = .13; ui.dirty = false; drawHUD(); hudTex.needsUpdate = true; }
 }
@@ -2114,6 +2163,114 @@ const sfx = (() => {
   };
 })();
 
+// ───────── 13_fit.js ─────────
+// ───── goggles fit: where the two pictures sit on the screen, and how big the world and the words look ─────
+// A pair of goggles has knobs that move its lenses. These settings move the pictures instead, for goggles whose knobs do
+// not reach far enough. Distances are millimetres on the screen, worked out on the footing that a phone screen is about
+// 68 mm across its short side whatever its make. A web page is not told the real size, so they are close, not exact.
+const FIT = {
+  sep: { label: 'Spacing', min: 44, max: 84, step: 1, lo: 'CLOSER', hi: 'APART', less: 'Pictures closer together', more: 'Pictures further apart', about: 'Distance between the two pictures, in about millimetres. This is the one that cures double vision.',
+    tip: ['Seeing everything twice? Go CLOSER until it is one picture.', 'Best fit: go APART until it splits in two, then 3 steps CLOSER.'] },
+  y: { label: 'Height', min: -15, max: 15, step: 1, lo: 'LOWER', hi: 'HIGHER', less: 'Picture lower', more: 'Picture higher', about: 'Both pictures up or down.',
+    tip: ['Moves both pictures up or down, for a phone that sits high', 'or low in the goggles.'] },
+  x: { label: 'Side', min: -12, max: 12, step: 1, lo: 'LEFT', hi: 'RIGHT', less: 'Both pictures left', more: 'Both pictures right', about: 'Both pictures left or right.',
+    tip: ['Slides both pictures sideways, for a phone that will not sit', 'in the middle of the goggles. The dashed line moves with them.'] },
+  zoom: { label: 'Zoom', min: 60, max: 150, step: 5, pct: true, lo: 'OUT', hi: 'IN', less: 'Zoom out', more: 'Zoom in', about: 'How big the world looks.',
+    tip: ['Turn your head slowly. If the world swims or slides, change', 'ZOOM until it holds still. OUT also brings the edges into view.'] },
+  depth: { label: '3D depth', min: 0, max: 150, step: 10, pct: true, lo: 'LESS', hi: 'MORE', less: 'Less depth', more: 'More depth', about: 'Strength of the 3D. 0 is a flat picture.',
+    tip: ['How strong the 3D is. Less is easier on the eyes.', '0 shows both eyes the same flat picture.'] },
+  text: { label: 'Text size', min: 60, max: 150, step: 10, pct: true, lo: 'SMALLER', hi: 'BIGGER', less: 'Smaller words', more: 'Bigger words', about: 'Size of the words on screen.',
+    tip: ['Size of the words on screen. Four corner marks show how far', 'the words reach: if one is out of sight, go SMALLER.'] },
+};
+const FIT_STEP = { eyes_wider: ['sep', 1], eyes_narrower: ['sep', -1], view_up: ['y', 1], view_down: ['y', -1], view_left: ['x', -1], view_right: ['x', 1],
+  zoom_in: ['zoom', 1], zoom_out: ['zoom', -1], depth_more: ['depth', 1], depth_less: ['depth', -1], text_bigger: ['text', 1], text_smaller: ['text', -1] };
+const COARSE = matchMedia('(pointer: coarse)').matches;      // a touch screen: its size is the phone's own; a desktop window can be any size
+const shortSide = () => +QS.get('short') || (COARSE ? Math.min(screen.width, screen.height) : Math.min(innerWidth, innerHeight));
+const longSide = () => COARSE ? Math.max(screen.width, screen.height) : Math.max(innerWidth, innerHeight);
+const pxPerMm = () => shortSide() / 68;
+// The starting fit: picture centres 60 mm apart, a little inside the usual 62 to 64 mm between a pair of lenses. Eyes can
+// turn inward to join two pictures that sit too close, but not outward for two that sit too far apart.
+const fitAuto = () => ({ sep: Math.round(Math.min(60, longSide() / pxPerMm() / 2)), y: 0, x: 0, zoom: 100, depth: 100, text: 100 });
+opt.fit = Object.assign(fitAuto(), opt.fit); delete opt.eyeShift;
+for (const k in FIT) { const v = Number(opt.fit[k]); opt.fit[k] = Number.isFinite(v) ? clamp(v, FIT[k].min, FIT[k].max) : fitAuto()[k]; }
+const fitShow = k => { const v = opt.fit[k]; return FIT[k].pct ? v + '%' : k === 'sep' || v <= 0 ? String(v) : '+' + v; };
+const fitText = () => Object.keys(FIT).map(k => `${FIT[k].label.toLowerCase()} ${fitShow(k)}`).join(', ');
+
+// Each eye's picture: the left one runs from the screen's left edge to the divider, the right one from the divider on.
+// "Straight ahead" is drawn at the lens centre, wherever in its picture that falls, so the view is right but lopsided.
+function layoutEyes(w, h) {
+  const f = opt.fit, mm = pxPerMm(), n = camera.near;
+  const xd = Math.round(clamp(w / 2 + f.x * mm, w * .3, w * .7)), cy = h / 2 + f.y * mm;      // the divider, and the height of the lens centres above the bottom edge
+  const F = shortSide() / 2 / Math.tan(VR_FOV * DEG / 2) * f.zoom / 100;                    // screen pixels per unit of tan(angle)
+  const half = Math.min(f.sep * mm / 2, xd - 4, w - xd - 4);
+  view.xd = xd; view.F = F;
+  eyes.forEach((c, i) => {
+    const cx = xd + (i ? half : -half), x0 = i ? xd : 0, x1 = i ? w : xd;
+    c.projectionMatrix.makePerspective((x0 - cx) / F * n, (x1 - cx) / F * n, (h - cy) / F * n, -cy / F * n, n, camera.far);
+    c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.vp = [x0, x1 - x0];
+  });
+  $('vrmarks').style.setProperty('--mid', xd + 'px');
+  return 2 * Math.atan(h / 2 / F) / DEG;       // the upright angle of view this gives
+}
+function applyFit() { saveOpt(); resize(); if (ui.panel === 'fit') drawPanel(); ui.dirty = true; }
+function nudgeFit(k, dir) {
+  const d = FIT[k], v = clamp(opt.fit[k] + dir * d.step, d.min, d.max);
+  if (v === opt.fit[k]) return `${d.label} is already as far as it goes (${fitShow(k)}).`;
+  opt.fit[k] = v; applyFit(); ui.fitNote = { text: `${d.label.toUpperCase()}  ${fitShow(k)}`, until: ENV.clock + 2.5 };
+  ui.fitLast = Object.keys(FIT_STEP).find(id => FIT_STEP[id][0] === k && FIT_STEP[id][1] === dir);       // so that "again" can repeat it
+  return `${d.label} ${fitShow(k)}.`;
+}
+function fitCommand(cmd) {
+  if (opt.mode !== 'vr') return 'The goggles fit only applies in goggles mode.';
+  if (cmd === 'fit_open') return openPanel('fit');
+  if (cmd === 'view_reset') { opt.fit = fitAuto(); applyFit(); return 'The view is back to the automatic fit: ' + fitText() + '.'; }
+  return nudgeFit(...FIT_STEP[cmd]);
+}
+
+// The fit panel: a row for each setting with a button at either end, worked by looking (or tapping).
+let fitCells = [], fitMark;
+function drawFitPanel(g, w, h) {
+  const hot = ui.fitHot, cell = (id, x0, x1, y0, y1, text, c, end) => {       // end: this setting is already as far as it goes that way
+    const on = hot === id; g.fillStyle = on ? '#5fe3c8' : 'rgba(255,255,255,.08)'; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.strokeStyle = on ? '#5fe3c8' : 'rgba(255,255,255,.3)'; g.lineWidth = 2; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    T(g, text, (x0 + x1) / 2, (y0 + y1) / 2 + 1, 23, on ? '#052420' : end ? 'rgba(238,243,240,.3)' : '#eef3f0', 'center', 800); fitCells.push({ id, x0, x1, y0, y1, ...c });
+  };
+  fitCells = [];
+  Object.keys(FIT).forEach((k, i) => {
+    const d = FIT[k], y = 96 + i * 64, v = opt.fit[k];
+    T(g, d.label.toUpperCase(), 250, y + 30, 27, '#eef3f0', 'left', 700); T(g, fitShow(k), 650, y + 30, 31, '#ffcf5c', 'right', 800);
+    cell(k + '-', 34, 224, y, y + 58, '−  ' + d.lo, { key: k, label: d.less, dwell: .8, repeat: true, act: () => nudgeFit(k, -1) }, v <= d.min);
+    cell(k + '+', 676, 866, y, y + 58, d.hi + '  +', { key: k, label: d.more, dwell: .8, repeat: true, act: () => nudgeFit(k, 1) }, v >= d.max);
+  });
+  const key = fitCells.find(c => c.id === hot)?.key, said = opt.voice !== 'off' && voice.status !== 'off';
+  const tip = key ? FIT[key].tip : [opt.mode === 'vr' && input.gyro ? 'Look at a button and hold. Hard to aim? Close one eye.' : 'Tap a button to change a setting.', said ? 'Or say "closer", "apart", "higher", "lower", "zoom in", "zoom out", "done".' : 'DONE keeps the fit: it is saved on this phone.'];
+  tip.forEach((l, i) => T(g, l, w / 2, 500 + i * 28, 21, '#7de8d0', 'center', 600));
+  cell('reset', 34, 304, 566, 624, 'RESET', { label: 'Back to the automatic fit', dwell: 1.5, act: () => fitCommand('view_reset') });
+  cell('done', 596, 866, 566, 624, 'DONE', { label: 'Keep this fit', dwell: 1, act: () => { openPanel(null); gaze.done = 'start'; } });      // START sits just behind DONE on the set-up screen: it must be looked at afresh
+}
+// The button under a line of sight from o along d, if the fit panel is up.
+function fitTarget(o, d) {
+  const m = panelMesh, k = m.scale.x, nx = Math.sin(m.rotation.y), nz = Math.cos(m.rotation.y), dn = d.x * nx + d.z * nz; if (dn > -.05) return null;
+  const tt = ((m.position.x - o.x) * nx + (m.position.z - o.z) * nz) / dn; if (tt < .2) return null;
+  const hx = o.x + d.x * tt - m.position.x, hy = o.y + d.y * tt - m.position.y, hz = o.z + d.z * tt - m.position.z;
+  const px = ((hx * nz - hz * nx) / (1.8 * k) + .5) * 900, py = (.5 - hy / (1.3 * k)) * 650;
+  const c = fitCells.find(c => px >= c.x0 && px <= c.x1 && py >= c.y0 && py <= c.y1);
+  return c ? { id: 'fit_' + c.id, cell: c.id, label: c.label, dwell: c.dwell, repeat: c.repeat, act: c.act } : null;
+}
+// While the fit panel is up the HUD steps aside. During a change of text size it marks its own four corners, which is
+// where the game's words reach to: if a corner is out of sight, so will some of the words be.
+function drawFitHUD(g) {
+  const W = HUD_W, H = HUD_H, cx = W / 2, cy = H / 2, a = 74;
+  if ((ui.fitHot || '').startsWith('text') || (ui.fitNote && ui.fitNote.until > ENV.clock && ui.fitNote.text.startsWith('TEXT'))) {
+    g.shadowBlur = 4; g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.beginPath();
+    for (const [x, y, sx, sy] of [[8, 8, 1, 1], [W - 8, 8, -1, 1], [8, H - 8, 1, -1], [W - 8, H - 8, -1, -1]]) { g.moveTo(x + sx * a, y); g.lineTo(x, y); g.lineTo(x, y + sy * a); }
+    g.stroke(); g.textBaseline = 'middle';
+    for (const [x, y, al] of [[26, 30, 'left'], [W - 26, 30, 'right'], [26, H - 30, 'left'], [W - 26, H - 30, 'right']]) T(g, 'corner', x, y, 20, '#ffffff', al, 700);
+  }
+  g.textBaseline = 'top'; g.shadowBlur = 3; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, gaze.target ? 9 : 5, 0, TAU); g.stroke();
+  if (gaze.target) { g.strokeStyle = '#5fe3c8'; g.lineWidth = 7; g.beginPath(); g.arc(cx, cy, 21, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(gaze.t / gaze.target.dwell, 0, 1)); g.stroke(); }      // no label: the panel's own bottom lines say what the button does
+  g.shadowBlur = 8; if (ui.heard && ui.heard.until > ENV.clock) T(g, `heard: "${ui.heard.text}"`, cx, H - 44, 21, '#5fe3c8', 'center', 700);
+}
+
 // ───────── 13_input.js ─────────
 // ───── looking, moving, and drawing one view or two ─────
 const input = { move: { x: 0, z: 0 }, yaw: 0, pitch: 0, bodyYaw: 0, gyro: false, keys: {}, turnRate: 0 };
@@ -2137,6 +2294,8 @@ async function enableSensors() {
 }
 if (!FRAMED) addEventListener('deviceorientation', onOrient);      // listen from the first moment, so the start screen can say whether head tracking will work
 function snapTurn(rad) { input.bodyYaw += rad; input.yaw += rad; }
+// Face up the pier whichever way the phone happens to point (worked out from the sensor itself, so it is right at once).
+function faceAhead() { const d = _v1.set(0, 0, -1).applyQuaternion(sensorQ); input.bodyYaw = -Math.atan2(-d.x, -d.z); calibYaw = 0; }
 function faceYaw(target) { const d = target - headYaw; input.bodyYaw += d; input.yaw += d; }
 function updateLook(dt) {
   if (input.gyro && opt.mode === 'vr') {
@@ -2154,7 +2313,7 @@ function updateLook(dt) {
   if (k.KeyR || input.reelBtn) fishing.reelHold = .15;
 }
 
-const QUIET = /^(Closed|Fish on|Reeling|Holding|Stopped|Walking\.|Turned|You reel the line in)/;      // results that the screen already shows: no need for a toast
+const QUIET = /^(Closed|Goggles fit|Fish on|Reeling|Holding|Stopped|Walking\.|Turned|You reel the line in)/;      // results that the screen already shows: no need for a toast
 function bindControls() {
   const cv = renderer.domElement; let down = null;
   cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } });
@@ -2169,16 +2328,17 @@ function bindControls() {
     const stereo = opt.mode === 'vr';
     if (stereo && game.phase !== 'menu' && !FRAMED && document.fullscreenEnabled && !document.fullscreenElement) goImmersive();      // dropped out of full screen: any touch restores it
     if (!tap || game.phase === 'menu' || (stereo && input.gyro)) return;      // in working goggles nobody can reach the screen
-    if (game.phase === 'calibrate') { runCommand('ready', 'touch'); return; }      // goggles view with no motion sensor: a tap starts the game
-    // a tap activates whatever is under the finger: a villager, a board row, an orb
-    const r = cv.getBoundingClientRect(), o = _v0.setFromMatrixPosition(camera.matrixWorld).clone(); let u = (e.clientX - r.left) / r.width; if (stereo) u = (u * 2) % 1;      // either eye's picture
-    const d = new THREE.Vector3(u * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1, .5).unproject(camera).sub(o).normalize();
+    // a tap activates whatever is under the finger: a villager, a board row, an orb, a button of the fit panel
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, cam = !stereo ? camera : eyes[x >= view.xd ? 1 : 0];      // in the goggles view: whichever eye's picture was touched
+    const u = stereo ? (x - cam.vp[0]) / cam.vp[1] : x / r.width, o = _v0.setFromMatrixPosition(cam.matrixWorld).clone();
+    const d = new THREE.Vector3(u * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1, .5).unproject(cam).sub(o).normalize();
     const t = findTarget(o, d); if (t) { sfx.tick(); t.act(); }
+    else if (game.phase === 'calibrate' && !ui.panel) runCommand('ready', 'touch');      // goggles view with no motion sensor: a tap anywhere else starts the game
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => down = null);
   addEventListener('keydown', e => {
     if (e.repeat || game.phase === 'menu') return; input.keys[e.code] = true;
-    const c = { Space: () => game.phase === 'calibrate' ? 'ready' : contextAction().cmd, Enter: () => 'ready', KeyQ: () => 'turn_left', KeyE: () => 'turn_right', KeyJ: () => 'open_journal', KeyB: () => 'open_bag', KeyH: () => 'open_help', KeyN: () => 'open_bounties', Escape: () => 'close_panel', KeyC: () => 'cast', KeyX: () => 'hook', KeyT: () => 'talk' }[e.code];
+    const c = { Space: () => game.phase === 'calibrate' ? 'ready' : contextAction().cmd, Enter: () => 'ready', KeyQ: () => 'turn_left', KeyE: () => 'turn_right', KeyJ: () => 'open_journal', KeyB: () => 'open_bag', KeyH: () => 'open_help', KeyN: () => 'open_bounties', Escape: () => 'close_panel', KeyC: () => 'cast', KeyX: () => 'hook', KeyT: () => 'talk', KeyV: () => ui.panel === 'fit' ? 'close_panel' : 'fit_open' }[e.code];
     if (c) { e.preventDefault(); const cmd = c(), r = runCommand(cmd, 'key'); if (cmd !== 'ready' && r && !QUIET.test(r)) toast(r, '#cfe6ee', 2.6); }
     if (e.code === 'KeyF') opt.fps = !opt.fps; if (e.code === 'KeyM') { opt.sound = !opt.sound; sfx.mute(!opt.sound); saveOpt(); }
   });
@@ -2205,7 +2365,7 @@ function updateTouchUI() {
 // ── rendering ──
 const VR_FOV = 80, IPD = .064, eyes = [new THREE.PerspectiveCamera(), new THREE.PerspectiveCamera()];
 eyes.forEach(c => { c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; });
-const view = { pr: 1, prMax: 1.5, slow: 0, fast: 0, shadowT: 0, frames: 0, fpsT: 0 };
+const view = { pr: 1, prMax: 1.5, slow: 0, fast: 0, shadowT: 0, frames: 0, fpsT: 0, hudScale: 1, xd: 0, F: 1 };
 function applyQuality() {
   const dpr = Math.min(devicePixelRatio || 1, 3), mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent), q = opt.quality;
   view.prMax = q === 'low' ? Math.min(dpr, 1.1) : q === 'high' ? Math.min(dpr, 2.5) : Math.min(dpr, mobile ? 1.75 : 2);
@@ -2218,11 +2378,11 @@ function applyQuality() {
 function resize() {
   const w = innerWidth, h = innerHeight, stereo = opt.mode === 'vr' && game.phase !== 'menu';
   renderer.setPixelRatio(view.pr); renderer.setSize(w, h, false);
-  camera.aspect = stereo ? w / 2 / h : w / h; camera.fov = stereo ? VR_FOV : (w < h ? 86 : 68); camera.updateProjectionMatrix();
+  camera.aspect = stereo ? w / 2 / h : w / h; camera.fov = stereo ? layoutEyes(w, h) : (w < h ? 86 : 68); camera.updateProjectionMatrix();      // in the goggles each eye has its own lopsided view: see layoutEyes
   // keep the HUD inside the picture whatever the shape of the screen, and clear of the on-screen buttons
   layoutHUD(stereo, w, h);
   const half = Math.tan(camera.fov * DEG / 2), th = half * 2 * 2, tw = th * camera.aspect;
-  hud.scale.setScalar(stereo ? 1 : Math.min(tw * .97 / (HUD_SIZE * HUD_W / 1024), th * .97 / (HUD_SIZE * HUD_H / 1024)));
+  view.hudScale = stereo ? opt.fit.text / 100 : Math.min(tw * .97 / (HUD_SIZE * HUD_W / 1024), th * .97 / (HUD_SIZE * HUD_H / 1024)); placeHUD();
   // the compass in the hand: bottom right (a tall phone screen has no room for it: the heading is in the status row)
   const h6 = .6 * half;
   compass.position.set(stereo ? .24 : h6 * camera.aspect - 240 * h6 / h - .085, stereo ? -.3 : -(h6 - .075), -.6);      // on a plain screen it sits just left of the round action button (120 px wide with its margins)
@@ -2237,12 +2397,11 @@ function render(dt) {
   else {
     scene.updateMatrixWorld();
     renderer.setScissorTest(true);
+    const eyeGap = IPD * opt.fit.depth / 100;       // 3D depth: how far apart the two viewpoints are (0 gives both eyes the same picture)
     for (let i = 0; i < 2; i++) {
-      const c = eyes[i], s = i ? 1 : -1;
-      c.matrixWorld.copy(camera.matrixWorld).multiply(_m4.makeTranslation(s * IPD / 2, 0, 0)); c.matrixWorldInverse.copy(c.matrixWorld).invert();
-      c.projectionMatrix.copy(camera.projectionMatrix); c.projectionMatrix.elements[8] = s * opt.eyeShift;      // slide each picture sideways to sit behind its lens
-      c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
-      renderer.setViewport(i * w / 2, 0, w / 2, h); renderer.setScissor(i * w / 2, 0, w / 2, h);
+      const c = eyes[i];
+      c.matrixWorld.copy(camera.matrixWorld).multiply(_m4.makeTranslation((i ? eyeGap : -eyeGap) / 2, 0, 0)); c.matrixWorldInverse.copy(c.matrixWorld).invert();
+      renderer.setViewport(c.vp[0], 0, c.vp[1], h); renderer.setScissor(c.vp[0], 0, c.vp[1], h);
       renderer.render(scene, c);
     }
   }
@@ -2273,12 +2432,14 @@ async function keepAwake() { try { if (navigator.wakeLock && !FRAMED && document
 // the ElevenLabs agent sends the same ids through its game_action tool. Buttons and gaze use them too.
 const COMMANDS = ['ready', 'walk', 'stop', 'turn_left', 'turn_right', 'turn_around', 'go_pier_end', 'go_low_dock', 'go_breakwater', 'go_tackle_shop', 'go_fish_market', 'go_old_tom',
   'cast', 'cast_short', 'cast_far', 'hook', 'reel', 'hold', 'cut_line', ...SHOP.map(id => 'buy_' + id), 'sell_all', 'use_none', 'use_worms', 'use_shrimp', 'use_lure_glow', 'use_lure_spinner', 'use_lure_pearl',
-  'claim_bounties', 'open_journal', 'open_bag', 'open_bounties', 'open_help', 'close_panel', 'eyes_wider', 'eyes_narrower', 'gestures_on', 'gestures_off', 'talk'];
+  'claim_bounties', 'open_journal', 'open_bag', 'open_bounties', 'open_help', 'close_panel', 'gestures_on', 'gestures_off', 'talk',
+  'fit_open', ...Object.keys(FIT_STEP), 'view_reset'];      // the goggles fit: eyes_wider / eyes_narrower move the two pictures apart / together, and so on
 
 function runCommand(cmd, src = 'voice') {
   if (src !== 'agent') noteActive();
+  if (game.phase !== 'menu' && (FIT_STEP[cmd] || cmd === 'fit_open' || cmd === 'view_reset')) return fitCommand(cmd);      // the picture can be fitted before the game starts as well as during it
   if (game.phase !== 'play') {
-    if (cmd === 'eyes_wider' || cmd === 'eyes_narrower') { opt.eyeShift = clamp(opt.eyeShift + (cmd === 'eyes_wider' ? -.03 : .03), -.3, .45); saveOpt(); return 'Adjusted.'; }
+    if (cmd === 'close_panel' && ui.panel) return openPanel(null);
     if (cmd === 'ready' && game.phase === 'calibrate') { startPlay(); return 'The game has begun.'; }
     return game.phase === 'calibrate' ? 'The player must say "ready" first.' : 'The game has not started yet.';
   }
@@ -2304,8 +2465,6 @@ function runCommand(cmd, src = 'voice') {
     case 'sell_all': return sellAll();
     case 'claim_bounties': return claimBounties();
     case 'close_panel': return openPanel(null);
-    case 'eyes_wider': opt.eyeShift = clamp(opt.eyeShift - .03, -.3, .45); saveOpt(); return 'Pictures moved apart.';
-    case 'eyes_narrower': opt.eyeShift = clamp(opt.eyeShift + .03, -.3, .45); saveOpt(); return 'Pictures moved together.';
     case 'gestures_on': opt.gestures = true; saveOpt(); startGestures().then(ok => toast(ok ? 'Camera gestures on: swing to cast, circle to reel' : 'Camera not available here', ok ? '#9ff0dc' : '#ff9a8a', 4)); return 'Turning camera gestures on.';
     case 'gestures_off': opt.gestures = false; saveOpt(); stopGestures(); toast('Camera gestures off — the rod is voice only', '#9ff0dc', 3.5); return 'Camera gestures are off. The rod is voice only.';
     case 'talk': { const n = nearNPC(); if (!n) return 'Nobody is close enough to talk to.'; talkTo(n); return `The player is talking with ${n.name}.`; }
@@ -2313,9 +2472,38 @@ function runCommand(cmd, src = 'voice') {
   return `Unknown command "${cmd}".`;
 }
 
+// Words about the goggles fit. With the fit panel open a single word is enough ("closer", "higher", "bigger");
+// at other times the phrase has to name the picture, the zoom, the depth or the text, so that fishing words are left alone.
+function matchFit(t, has) {
+  const pic = '(picture|pictures|image|images|view|screen)', turn = has(/ (turn|look|rotate|face) /);
+  if (has(/ (adjust|fix|change|set up|tune|calibrate) (the |my )?(view|picture|pictures|screen|goggles|fit|headset|lenses) | goggles? fit | fit (the |my )?(goggles|picture|view|headset) | (view|picture|goggles) settings | calibrat/)) return 'fit_open';
+  if (has(/ reset (the |my )?(view|picture|pictures|fit|goggles|screen) /)) return 'view_reset';
+  if (has(/ zoom(ed)? in | zoom up /)) return 'zoom_in'; if (has(/ zoom(ed)? out | zoom back /)) return 'zoom_out';
+  if (has(/ (bigger|larger) (text|words|letters|writing|print) | (text|words|letters|writing|print) (bigger|larger) /)) return 'text_bigger';
+  if (has(/ (smaller|tinier) (text|words|letters|writing|print) | (text|words|letters|writing|print) smaller /)) return 'text_smaller';
+  if (has(/ (more|deeper|stronger) (depth|3d|three d) | (depth|3d|three d) (up|more|stronger|deeper) /)) return 'depth_more';
+  if (has(/ (less|weaker|shallower) (depth|3d|three d) | (depth|3d|three d) (down|less|weaker) | flatter | flat picture /)) return 'depth_less';
+  if (has(/ wider | further apart | farther apart | spread /) || has(new RegExp(` ${pic} apart `))) return 'eyes_wider';
+  if (has(/ narrower | closer together | nearer together /) || has(new RegExp(` ${pic} (closer|together) `))) return 'eyes_narrower';
+  if (has(new RegExp(` ${pic} (up|higher) | (raise|lift) (the |my )?${pic} `))) return 'view_up';
+  if (has(new RegExp(` ${pic} (down|lower) | lower (the |my )?${pic} `))) return 'view_down';
+  if (has(new RegExp(` ${pic} (to the )?left `))) return 'view_left'; if (has(new RegExp(` ${pic} (to the )?right `))) return 'view_right';
+  if (ui.panel !== 'fit') return null;
+  if (has(/ (closer|together|inward|inwards) /)) return 'eyes_narrower'; if (has(/ (apart|outward|outwards) /)) return 'eyes_wider';
+  if (has(/ (up|higher|raise) /)) return 'view_up'; if (has(/ (down|lower) /)) return 'view_down';
+  if (!turn && has(/ left /)) return 'view_left'; if (!turn && has(/ right /)) return 'view_right';
+  if (has(/ (bigger|larger) /)) return 'text_bigger'; if (has(/ (smaller|tinier) /)) return 'text_smaller';
+  if (has(/ deeper /)) return 'depth_more'; if (has(/ flat /)) return 'depth_less';
+  if (has(/ (reset|automatic|auto|start over) /)) return 'view_reset';
+  if (has(/ (again|more|once more|another|same again) /) && ui.fitLast) return ui.fitLast;      // "closer" … "again" … "again"
+  if (has(/ (done|finished|save|keep (it|that)|that's it|that'll do|that will do) /)) return 'close_panel';
+  return null;
+}
+
 // Free speech → command id. Forgiving on purpose: "reel" is often heard as "real" or "wheel".
 function matchCommand(raw) {
   const t = ' ' + String(raw).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ', has = re => re.test(t);
+  const fit = matchFit(t, has); if (fit) return fit;
   const item = has(/ ash /) ? 'rod_ash' : has(/ carbon /) ? 'rod_carbon' : has(/ mariner|pride /) ? 'rod_mariner' : has(/ braid/) ? 'line_braid' : has(/ steel/) ? 'line_steel' : has(/ chest | cooler /) ? 'creel_chest' : has(/ cart /) ? 'creel_cart'
     : has(/ worm/) ? 'worms' : has(/ shrimp| prawn/) ? 'shrimp' : has(/ glow/) ? 'lure_glow' : has(/ spinner| golden | gold lure /) ? 'lure_spinner' : has(/ pearl/) ? 'lure_pearl' : null;
   if (has(/ (buy|purchase|i'll take|i will take|i'd like|i would like|give me|sell me|i want|i'll have) /)) {
@@ -2345,7 +2533,6 @@ function matchCommand(raw) {
   if (has(/ (hold|easy|ease|slack|loosen|pause) | let (it|him|her) run | give (it|him|her) line /)) return 'hold';
   if (has(/ turn (around|round|back) | about face | behind me /)) return 'turn_around';
   if (has(/ (turn|look|rotate|face) left /)) return 'turn_left'; if (has(/ (turn|look|rotate|face) right /)) return 'turn_right';
-  if (has(/ wider | further apart | spread /)) return 'eyes_wider'; if (has(/ narrower | closer together /)) return 'eyes_narrower';
   if (has(/ voice only /) || has(/ (gesture|camera|motion)s? .*(off|disable) /)) return 'gestures_off'; if (has(/ (gesture|camera|motion)s? .*(on|enable) /)) return 'gestures_on';
   if (has(/ (stop|halt|wait|stay|freeze|whoa) | stand still /)) return 'stop';
   if (has(/ (ready|begin) | start( the game)? | let's play /)) return 'ready';
@@ -2583,7 +2770,7 @@ function updateGestures(dt) {
 // ───────── 16_main.js ─────────
 // ───── start-up, the start screen, and the frame loop ─────
 let scene, camera, renderer, rig, calibMark, calibYaw = 0;
-const game = { phase: 'menu', fps: 60, calib: { buoy: new THREE.Vector3(), note: '' }, last: 0, playT: 0, needWelcome: false, free: null, zone: 'out', greetT: {}, tomNear: false, day: G.day };
+const game = { phase: 'menu', fps: 60, calib: { buoy: new THREE.Vector3(), fit: new THREE.Vector3(), note: '' }, last: 0, playT: 0, needWelcome: false, free: null, zone: 'out', greetT: {}, tomNear: false, day: G.day };
 
 function initScene() {
   renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
@@ -2596,10 +2783,14 @@ function initScene() {
   // today's catch laid out on the fishmonger's ice
   [['mackerel', .34, -1.9], ['seabass', .5, -1.1], ['snapper', .46, -.2], ['flounder', .4, .6], ['cod', .6, 1.4], ['herring', .26, 2.2]].forEach(([id, len, dx], i) => { const m = fishMesh(FISH_BY_ID[id], len); m.position.set(24 + dx, DECK_Y + 1.1, 18.72 + (i % 2) * .16); m.rotation.set(Math.PI / 2 * .92, 0, .25 - i * .1, 'YXZ'); scene.add(m); });
   buildHandItems(); buildHUD();
-  // the START mark shown while the goggles are being adjusted
-  calibMark = new THREE.Group(); const glow = new THREE.Sprite(MAT.glow(0x5fe3c8)); glow.material.opacity = .95; glow.scale.setScalar(1.5);
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .34), new THREE.MeshBasicMaterial({ map: canvasTex(256, 80, g => { g.font = `800 54px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#eafff9'; g.shadowColor = '#000'; g.shadowBlur = 8; g.fillText('START', 128, 42); }, false), transparent: true, depthTest: false, fog: false }));
-  label.position.y = .44; label.renderOrder = 960; calibMark.add(glow, label); calibMark.visible = false; scene.add(calibMark);
+  // START and ADJUST VIEW: the two marks looked at on the set-up screen. Like the rest of that screen they are drawn ten
+  // times as far and as large as they look, so that both eyes see them straight ahead, as they see the horizon.
+  const mark = (text, w) => {
+    const m = new THREE.Group(), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0x5fe3c8, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false }));
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(w, .34), new THREE.MeshBasicMaterial({ map: canvasTex(Math.round(w * 232), 80, (g, cw) => { g.font = `800 ${text.length > 6 ? 44 : 54}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#eafff9'; g.shadowColor = '#000'; g.shadowBlur = 8; g.fillText(text, cw / 2, 42); }, false), transparent: true, depthTest: false, fog: false }));
+    glow.scale.setScalar(1.5); glow.renderOrder = 955; label.position.y = .44; label.renderOrder = 960; m.add(glow, label); m.scale.setScalar(10); m.visible = false; scene.add(m); return m;
+  };
+  calibMark = mark('START', 1.1); fitMark = mark('ADJUST VIEW', 1.5);
   if (!G.bounties.length) newBounties();
   player.rect = rectAt(player.x, player.z) || RECTS[1]; if (!rectAt(player.x, player.z)) { player.x = 0; player.z = 62; }
   player.y = floorY(player.rect, player.x); rig.position.set(player.x, player.y, player.z);
@@ -2626,8 +2817,21 @@ function paintMenu() {
       : '✕ No motion sensor signal from this device or browser. In goggles mode the view can then only be dragged with a finger.'] : [true, 'Checking the motion sensor…'];
   sense.textContent = line; sense.classList.toggle('bad', !ok);
   $('stepsVr').style.display = vr ? '' : 'none'; $('stepsMono').style.display = vr ? 'none' : '';
+  if (!$('fit_sep')) buildFitMenu();
+  $('fitBox').style.display = vr && !FRAMED ? '' : 'none'; for (const k in FIT) $('fit_' + k).textContent = fitShow(k);
+  $('fitSum').textContent = JSON.stringify(opt.fit) === JSON.stringify(fitAuto()) ? 'automatic' : 'your own settings';
   $('save').textContent = G.caught || G.gold !== 20 || G.orbs.length ? `Saved game: level ${G.level} · ${G.gold} gold · ${G.caught} fish landed · ${G.orbs.length}/20 orbs` : '';
   $('reset').style.display = $('save').textContent ? 'inline-block' : 'none';
+}
+// The goggles-fit settings on the start screen: the same six as on the panel inside the goggles.
+function buildFitMenu() {
+  const box = $('fitRows');
+  box.innerHTML = `<p>These move the two pictures on the screen so that they sit behind your goggles' lenses, for when the goggles' own knobs are not enough. They are easiest to set with the goggles on: after START, look at ADJUST VIEW, or say "adjust view" at any time. Your settings are kept on this phone.</p>`
+    + Object.keys(FIT).map(k => `<div class="fitrow"><div><b>${FIT[k].label}</b><small>${FIT[k].about}</small></div><button data-fit="${k}" data-d="-1" aria-label="${FIT[k].less}">−</button><output id="fit_${k}"></output><button data-fit="${k}" data-d="1" aria-label="${FIT[k].more}">+</button></div>`).join('')
+    + `<button id="fitReset">Back to the automatic fit</button>`;
+  box.addEventListener('click', e => { const b = e.target.closest('[data-fit]'); if (b) { nudgeFit(b.dataset.fit, +b.dataset.d); paintMenu(); } });
+  $('fitReset').addEventListener('click', () => { opt.fit = fitAuto(); applyFit(); paintMenu(); });
+  $('fitToggle').addEventListener('click', () => { box.hidden = !box.hidden; $('fitToggle').setAttribute('aria-expanded', !box.hidden); });
 }
 function setupMenu() {
   document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { const key = b.parentElement.dataset.opt; opt[key] = key === 'gestures' ? b.dataset.v === '1' : b.dataset.v; saveOpt(); paintMenu(); }));
@@ -2651,7 +2855,8 @@ function onStart() {
   startVoice();
 }
 function startPlay() {
-  game.phase = 'play'; game.playT = ENV.clock; game.needWelcome = true; calibMark.visible = false; $('vrmarks').classList.remove('calib');
+  game.phase = 'play'; game.playT = ENV.clock; game.needWelcome = true; calibMark.visible = fitMark.visible = false; $('vrmarks').classList.remove('calib');
+  if (ui.panel) openPanel(null);
   faceYaw(0); beltYaw = 0; resize(); sfx.bell();
   toast('Welcome to Saltwick Harbor', '#f3e6c4', 4); ui.dirty = true;
 }
@@ -2679,11 +2884,21 @@ function updateHeld() {
   compassNeedle.rotation.y = -headYaw + .2;
   if (fishing.state === 'idle' && rod.root.visible) { let d = headYaw - fishing.yaw; fishing.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * .08; }      // carried rod swings round with the player
   if (game.phase === 'calibrate') {
-    // The START mark stays put while you look down at it, and swings back in front of you whenever you turn away
-    // (the first motion-sensor reading can point the head anywhere, so it must never be left out of sight).
-    let d = headYaw - calibYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const c = game.calib;
-    if (Math.abs(d) > .42) c.follow = true; if (c.follow) { calibYaw += d * .16; if (Math.abs(d) < .04) c.follow = false; }
-    const [fx, fz] = forward(calibYaw); calibMark.position.set(player.x + fx * 3.6, player.y + EYE - 1.35, player.z + fz * 3.6); calibMark.rotation.y = calibYaw; game.calib.buoy.copy(calibMark.position);
+    // The two marks stay put while you look down at them, and swing back in front of you whenever you turn away
+    // (the first motion-sensor reading can point the head anywhere, so they must never be left out of sight).
+    const c = game.calib, two = opt.mode === 'vr', show = ui.panel !== 'fit';
+    // The first time the phone is held level, turn the player to face up the pier: open water and the far village behind
+    // the set-up screen, and nothing close by for the eyes to catch on while the two pictures are being lined up.
+    if (input.gyro && !c.faced && Math.abs(headPitch) < .5) { c.faced = true; faceAhead(); }
+    let d = headYaw - calibYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) > .5) c.follow = true; if (c.follow) { calibYaw += d * .16; if (Math.abs(d) < .04) c.follow = false; }
+    const put = (m, yaw, aim) => { const [fx, fz] = forward(yaw); m.position.set(player.x + fx * 36, player.y + EYE - 13.5, player.z + fz * 36); m.rotation.y = yaw; aim.copy(m.position).y += 2.2; };      // aim: between the glow and its word
+    put(calibMark, calibYaw - (two ? .19 : 0), c.buoy); put(fitMark, calibYaw + .23, c.fit);          // START below on the right, ADJUST VIEW below on the left
+    calibMark.visible = show; fitMark.visible = show && two;
+  }
+  if (ui.panel === 'fit') {       // the fit panel swings back in front if the player turns right away from it
+    let d = headYaw - panelMesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) > .8) ui.fitFollow = true; if (ui.fitFollow) { placePanel(panelMesh.rotation.y + d * .16); if (Math.abs(d) < .04) ui.fitFollow = false; }
   }
 }
 
@@ -2708,11 +2923,11 @@ try { window.claude?.hot?.snapshot?.(() => G); window.claude?.hot?.ready?.(d => 
 try { initScene(); } catch (e) { window.bootFailed('This browser could not start 3D graphics (WebGL). Try another browser, or switch hardware acceleration on.'); throw e; }
 if (TEST) {
   // Test harness: no menu, fresh game, the clock is stepped by hand through window.__dbg.
-  G = newGame(); newBounties(); opt.mode = QS.get('mode') || 'mono'; opt.voice = 'off'; opt.gestures = false; opt.quality = 'high'; opt.eyeShift = +(QS.get('shift') || 0);
+  G = newGame(); newBounties(); opt.mode = QS.get('mode') || 'mono'; opt.voice = 'off'; opt.gestures = false; opt.quality = 'high'; opt.fit = Object.assign(fitAuto(), JSON.parse(QS.get('fit') || '{}'));
   $('start').style.display = 'none'; player.x = G.x; player.z = G.z; player.rect = rectAt(G.x, G.z); player.y = DECK_Y;
   applyQuality(); if (QS.has('calib')) { game.phase = 'calibrate'; calibMark.visible = true; resize(); } else startPlay();
   window.__dbg = {
-    THREE, G: () => G, player, fishing, game, ui, opt, voice, gesture, ENV, input, NPCS, boards,
+    THREE, G: () => G, player, fishing, game, ui, opt, voice, gesture, ENV, input, NPCS, boards, eyes, lay: view, FIT, fitAuto, gaze, cells: () => fitCells, pxPerMm, camera: () => camera, panel: () => panelMesh, hud: () => hud,
     frame(dt = 1 / 30) { tick(dt); return renderer.info.render; },
     run(secs, dt = 1 / 30) { for (let t = 0; t < secs; t += dt) tick(dt); },
     sim(secs, dt = 1 / 20) { game.noRender = true; for (let t = 0; t < secs; t += dt) tick(dt); game.noRender = false; },      // logic only, nothing drawn
