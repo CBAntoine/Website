@@ -70,6 +70,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { Tree } from './lib/ez/tree.js';
+import { TreePreset } from './lib/ez/presets.js';
 
 const $ = id => document.getElementById(id), QS = new URLSearchParams(location.search), TEST = QS.has('test');
 const DEG = Math.PI / 180, TAU = Math.PI * 2, FONT = '"Trebuchet MS", "Segoe UI", sans-serif';
@@ -320,27 +322,25 @@ function buildLand(root, q) {
   buildForest(root, q);
 }
 
+const loadPresetSafe = name => structuredClone(TreePreset[name]);
 function buildForest(root, q) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), clear = (x, z, r) => !(x > -7 - r && x < 10 + r && z > -16.5 - r && z < 5.5 + r) && streamAt(x, z).d > 3.2 + r && trailDist(x, z) > 1.5 + r;
-  // conifers: a tall bark trunk, with boughs in whorls up the top two thirds
-  const nT = q.low ? 70 : 120, trunkG = new THREE.CylinderGeometry(.32, 1, 1, 10, 6); trunkG.translate(0, .5, 0); const tuv = trunkG.attributes.uv; for (let i = 0; i < tuv.count; i++) tuv.setXY(i, tuv.getX(i) * 2, tuv.getY(i) * 7);
-  const trunks = [new THREE.InstancedMesh(trunkG, pbr('pine_bark', { env: .3 }), nT), new THREE.InstancedMesh(trunkG, pbr('bark_brown_02', { env: .3 }), nT)]; let nt = [0, 0];
-  const boughTex = canvasTex(256, 256, (c, w, h) => { c.lineCap = 'round'; const twig = (x0, y0, x1, y1, n) => { c.strokeStyle = '#3b2a1c'; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-      for (let i = 0; i < n; i++) { const t = i / n, x = lerp(x0, x1, t), y = lerp(y0, y1, t), a = Math.atan2(y1 - y0, x1 - x0); for (const s of [-1, 1]) { const b = a + s * (1 + rnd() * .5), l = (9 + rnd() * 9) * (1.1 - t * .5); c.strokeStyle = `hsl(${105 + rnd() * 35},${38 + rnd() * 22}%,${15 + rnd() * 20}%)`; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); c.stroke(); } } };
-    twig(128, 252, 128, 10, 100); for (let i = 0; i < 8; i++) { const y = 236 - i * 27 + rnd() * 8; for (const s of [-1, 1]) { const ex = 128 + s * (26 + (8 - i) * 11), ey = y - 34 - rnd() * 18; twig(128, y, ex, ey, 22 + (8 - i) * 3); } } });
-  boughTex.generateMipmaps = false; boughTex.minFilter = THREE.LinearFilter;
-  const bg = new THREE.PlaneGeometry(1, 1, 1, 4); bg.translate(0, .5, 0); bg.rotateX(Math.PI / 2); { const bp = bg.attributes.position; for (let i = 0; i < bp.count; i++) bp.setY(i, -.32 * bp.getZ(i) ** 2 - .06 * Math.abs(bp.getX(i))); bg.computeVertexNormals(); }                // a bough lies flat, growing out along +z from its trunk
-  const boughMat = new THREE.MeshLambertMaterial({ map: boughTex, alphaTest: .3, side: THREE.DoubleSide, color: 0xa9b89a, emissive: 0x2c3a22, emissiveMap: boughTex });
-  const per = q.low ? 60 : 90, boughs = new THREE.InstancedMesh(bg, boughMat, nT * per); let nb = 0; const colr = new THREE.Color();
+  // pines grown by the ez-tree generator: a few different trees, each drawn many times over at its own size and turn
+  const nT = q.low ? 45 : 70, kinds = ['Pine Large', 'Pine Medium', 'Pine Large', 'Pine Small'].map((name, i) => {
+    const t = new Tree(); t.options.copy ? t.options.copy(loadPresetSafe(name)) : Object.assign(t.options, loadPresetSafe(name)); t.options.seed = 4100 + i * 913;
+    const o = t.options, k = q.low ? .45 : .7;                      // fewer, larger sprays of needles: the same look from the ground at a fraction of the drawing cost
+    o.branch.children[0] = Math.round(o.branch.children[0] * k); o.leaves.count = Math.round(o.leaves.count * (q.low ? .45 : .6)); o.leaves.size *= q.low ? 1.5 : 1.25; o.branch.sections[1] = q.low ? 5 : 7; o.branch.segments[1] = q.low ? 3 : 4; o.branch.segments[0] = q.low ? 6 : 8; o.branch.sections[0] = q.low ? 8 : 10;
+    t.generate(); t.branchesMesh.geometry.computeBoundingBox(); const hgt = t.branchesMesh.geometry.boundingBox.max.y;
+    const mk = m => { const im = new THREE.InstancedMesh(m.geometry, m.material, nT); im.count = 0; im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; root.add(im); return im; };
+    return { hgt, wood: mk(t.branchesMesh), leaf: mk(t.leavesMesh) };
+  });
+  world.treeTris = kinds.map(k => ((k.wood.geometry.index ? k.wood.geometry.index.count : k.wood.geometry.attributes.position.count) + (k.leaf.geometry.index ? k.leaf.geometry.index.count : k.leaf.geometry.attributes.position.count)) / 3);
   for (let t = 0, tries = 0; t < nT && tries < 4000; tries++) {
-    const a = rnd() * TAU, r = 6 + Math.sqrt(rnd()) * 62, x = Math.cos(a) * r + 2, z = Math.sin(a) * r - 6; if (!clear(x, z, .2)) continue;
-    const H = rr(17, 30), R = H * rr(.016, .022), y = groundH(x, z) - .3, k = rnd() < .7 ? 0 : 1, lean = rr(-.04, .04);
-    M.compose(V3(x, y, z), Q.setFromEuler(E.set(lean, rnd() * TAU, lean)), V3(R, H, R)); trunks[k].setMatrixAt(nt[k]++, M);
-    for (let b = 0; b < per; b++) { const f = .3 + .7 * (b / per) ** .9, by = y + H * f, len = (1 - f) * H * .3 + 1.1, yaw = b * 2.4 + rnd();
-      M.compose(V3(x, by, z), Q.setFromEuler(E.set(.3 + (1 - f) * .4 + rr(-.15, .2), yaw, b % 3 === 0 ? rr(.9, 1.5) * (rnd() < .5 ? -1 : 1) : rr(-.35, .35), 'YXZ')), V3(len * .5, len, len)); boughs.setMatrixAt(nb, M); boughs.setColorAt(nb++, colr.setHSL(.26 + rnd() * .06, .2, .4 + rnd() * .35)); }
-    t++;
+    const a = rnd() * TAU, r = 6 + Math.sqrt(rnd()) * 62, x = Math.cos(a) * r + 2, z = Math.sin(a) * r - 6; if (!clear(x, z, .6)) continue;
+    const k = kinds[t % kinds.length], sc = rr(17, 30) / k.hgt * (t % 4 === 3 ? .55 : 1);
+    M.compose(V3(x, groundH(x, z) - .3, z), Q.setFromEuler(E.set(rr(-.03, .03), rnd() * TAU, rr(-.03, .03))), V3(sc, sc, sc)); k.wood.setMatrixAt(k.wood.count++, M); k.leaf.setMatrixAt(k.leaf.count++, M); t++;
   }
-  trunks.forEach((m, k) => { m.count = nt[k]; m.castShadow = m.receiveShadow = true; root.add(m); }); boughs.count = nb; boughs.castShadow = !q.low; boughs.frustumCulled = false; root.add(boughs);
+  const colr = new THREE.Color();
   // ferns: clumps of arching fronds, thickest by the trail and the stream
   const frond = canvasTex(128, 256, (c, w, h) => { c.lineCap = 'round'; c.strokeStyle = '#4c6a2a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(64, 254); c.lineTo(64, 6); c.stroke();
     for (let i = 0; i < 44; i++) { const y = 246 - i * 5.5, l = Math.sin((i / 44) ** .7 * Math.PI) * 54 + 5; for (const s of [-1, 1]) { c.fillStyle = `hsl(${84 + rnd() * 24},${32 + rnd() * 18}%,${17 + rnd() * 15}%)`; c.beginPath(); c.moveTo(64, y); c.quadraticCurveTo(64 + s * l * .5, y - 9, 64 + s * l, y - 5); c.quadraticCurveTo(64 + s * l * .5, y + 2, 64, y + 3); c.fill(); } } });
