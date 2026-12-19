@@ -50,6 +50,10 @@
   /* goggles mode on a phone held upright: the two pictures only line up with the lenses when the phone is on its side */
   #turn { position:fixed; inset:0; z-index:25; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; background:rgba(6,20,26,.94); color:var(--paper); font-size:20px; font-weight:700; line-height:1.4; }
   @media (orientation: portrait) and (pointer: coarse) { body.vr #turn { display:flex; } }
+  /* goggles mode that has dropped out of full screen (a permission question can do that): one tap brings it back */
+  #fs { position:fixed; left:50%; top:24px; transform:translateX(-50%); z-index:6; display:none; pointer-events:none; white-space:nowrap;
+    background:rgba(6,20,26,.85); color:var(--amber); border:1px solid rgba(255,182,92,.5); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:700; }
+  body.nofull #fs { display:block; }
 </style>
 <div id="start">
   <div class="card">
@@ -71,7 +75,7 @@
       <li>Line the dashed centre line up with the goggles' divider. Say <b>"wider"</b> or <b>"narrower"</b> until L and R merge.</li>
       <li>Say <b>"ready"</b>, or look at the START buoy for two seconds.</li>
     </ol>
-    <ol class="steps" id="stepsMono">
+    <ol class="steps" id="stepsMono" style="display:none">
       <li>Tap <b>Start</b>, then drag a finger across the picture to look around.</li>
       <li>Tap <b>Walk</b> and look where you want to go. Tap villagers, notice boards and glowing orbs.</li>
       <li>Face the water and tap <b>Cast</b>. Tap <b>Hook!</b> when the bobber dips, then hold the button to reel.</li>
@@ -110,6 +114,7 @@
   <button id="tAct">CAST</button>
 </div>
 <div id="toast"></div>
+<div id="fs">Tap the screen for full screen</div>
 <div id="turn"><div>Turn the phone sideways for the goggles.<br><span style="font-size:14px;font-weight:400;color:var(--mute)">If the picture does not turn with it, switch on auto-rotate.</span></div></div>
 
 <style>
@@ -2118,7 +2123,7 @@ const _q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), _zq = new T
 // Phone tilt → head orientation (standard device-orientation maths, corrected for how the screen is turned).
 function onOrient(e) {
   if (e.alpha === null || e.alpha === undefined) return;
-  input.gyro = true;
+  if (!input.gyro) { input.gyro = true; ui.dirty = true; if (game.phase === 'menu') paintMenu(); }      // first reading: the start screen can now say head tracking works
   const o = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * DEG;
   _eu.set(e.beta * DEG, e.alpha * DEG, -e.gamma * DEG, 'YXZ');
   sensorQ.setFromEuler(_eu).multiply(_q1).multiply(_zq.setFromAxisAngle(ZEE, -o));
@@ -2162,6 +2167,7 @@ function bindControls() {
     if (!down || e.pointerId !== down.id) return;
     const tap = Math.hypot(e.clientX - down.sx, e.clientY - down.sy) < 9 && performance.now() - down.t < 400; down = null;
     const stereo = opt.mode === 'vr';
+    if (stereo && game.phase !== 'menu' && !FRAMED && document.fullscreenEnabled && !document.fullscreenElement) goImmersive();      // dropped out of full screen: any touch restores it
     if (!tap || game.phase === 'menu' || (stereo && input.gyro)) return;      // in working goggles nobody can reach the screen
     if (game.phase === 'calibrate') { runCommand('ready', 'touch'); return; }      // goggles view with no motion sensor: a tap starts the game
     // a tap activates whatever is under the finger: a villager, a board row, an orb
@@ -2221,6 +2227,7 @@ function resize() {
   const h6 = .6 * half;
   compass.position.set(stereo ? .24 : h6 * camera.aspect - 240 * h6 / h - .085, stereo ? -.3 : -(h6 - .075), -.6);      // on a plain screen it sits just left of the round action button (120 px wide with its margins)
   $('vrmarks').style.display = stereo ? 'block' : 'none'; document.body.classList.toggle('vr', stereo);
+  document.body.classList.toggle('nofull', stereo && !FRAMED && !!document.fullscreenEnabled && !document.fullscreenElement);
 }
 function render(dt) {
   PX_SCALE.value = renderer.domElement.height / (2 * Math.tan(camera.fov * DEG / 2));
@@ -2598,7 +2605,7 @@ function initScene() {
   player.y = floorY(player.rect, player.x); rig.position.set(player.x, player.y, player.z);
   setWeather(WX[G.weather] ? G.weather : 'clear', true); updateEnv(0);
   applyQuality(); bindControls();
-  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
+  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); document.addEventListener('fullscreenchange', resize);
 }
 
 // ── the start screen ──
