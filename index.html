@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>The Forest House — a walk in VR</title>
+<title>Walks in VR — the Forest House and the Coast Trail</title>
 <style>
   :root { --ink:#0d1614; --paper:#eef3ee; --mute:#9fb0a6; --glass:#7de8d0; --amber:#ffcf5c; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -51,8 +51,9 @@
 <button id="tWalk">HOLD<br>TO WALK</button>
 <div id="start"><div class="card">
   <div class="eyebrow">A walk in VR</div>
-  <h1>The Forest House</h1>
-  <p class="lede">Walk through a timber-and-stone house, out onto its terrace over the water, and up the trail beside the stream.</p>
+  <h1>Walks in VR</h1>
+  <p class="lede">Two places to walk: a timber-and-stone house with its terrace and stream trail, and a sandy path through shore pines down to the sea.</p>
+  <div class="row"><label>Place</label><div class="seg" data-opt="place"><button data-v="house">Forest house</button><button data-v="coast">Coast trail</button></div></div>
   <div class="row"><label>View</label><div class="seg" data-opt="mode"><button data-v="vr">VR goggles</button><button data-v="mono">Phone / desktop</button></div></div>
   <div class="row"><label>Graphics</label><div class="seg" data-opt="quality"><button data-v="auto">Auto</button><button data-v="low">Fast</button><button data-v="high">Sharp</button></div></div>
   <div id="fitBox" style="display:none"><button id="fitToggle" aria-expanded="false" aria-controls="fitRows"><span>Goggles fit</span><span id="fitSum"></span></button><div id="fitRows" hidden></div></div>
@@ -88,7 +89,7 @@ const FRAMED = (() => {
   return false;
 })();
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches);
-const opt = Object.assign({ mode: MOBILE && !FRAMED ? 'vr' : 'mono', quality: 'auto', voice: 'on' }, store.get('forest-house-v1') || {});
+const opt = Object.assign({ mode: MOBILE && !FRAMED ? 'vr' : 'mono', quality: 'auto', voice: 'on', place: 'house' }, store.get('forest-house-v1') || {});
 if (FRAMED) opt.mode = 'mono';
 const saveOpt = () => store.set('forest-house-v1', opt);
 const VR_FOV = 80, IPD = .064, EYE = 1.62;
@@ -239,16 +240,16 @@ function matchFit(t, has) {
   return null;
 }
 // ───── loading the scanned materials and models ─────
-const TEXN = ['japanese_cedar_planks', 'oak_veneer_01', 'rustic_stone_wall', 'stone_tiles', 'brushed_concrete', 'white_plaster_02', 'pine_bark', 'bark_brown_02', 'mossy_rock', 'large_pebbles', 'aerial_grass_rock', 'coated_pine'];
+const TEXN = ['coast_land_rocks_01', 'japanese_cedar_planks', 'oak_veneer_01', 'rustic_stone_wall', 'stone_tiles', 'brushed_concrete', 'white_plaster_02', 'pine_bark', 'bark_brown_02', 'mossy_rock', 'large_pebbles', 'aerial_grass_rock', 'coated_pine'];
 const MDLN = ['sofa_03', 'sofa_02', 'modern_coffee_table_01', 'dining_table', 'dining_chair_02', 'Ottoman_01', 'mid_century_lounge_chair', 'modern_ceiling_lamp_01', 'boulder_01'];
-const A = { tex: {}, mdl: {}, hdr: null };
+const A = { tex: {}, mdl: {}, hdr: {} };
 function loadAll(onProgress) {
   return new Promise((done, fail) => {
     const m = new THREE.LoadingManager(done, (u, n, t) => onProgress(n / t), u => fail(new Error('Could not load ' + u)));
     const tl = new THREE.TextureLoader(m), gl = new GLTFLoader(m);
     for (const n of TEXN) for (const k of ['diff', 'nor', 'arm']) { const t = A.tex[n + '_' + k] = tl.load(`assets/tex/${n}_${k}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'diff') t.colorSpace = THREE.SRGBColorSpace; }
     for (const n of MDLN) gl.load(`assets/mdl/${n}/m.gltf`, g => { A.mdl[n] = g.scene; });
-    new RGBELoader(m).load('assets/forest.hdr', t => { t.mapping = THREE.EquirectangularReflectionMapping; A.hdr = t; });
+    for (const n of ['forest', 'dawn']) new RGBELoader(m).load(`assets/${n}.hdr`, t => { t.mapping = THREE.EquirectangularReflectionMapping; A.hdr[n] = t; });
   });
 }
 const MATS = {};
@@ -280,6 +281,14 @@ function groundH(x, z) {
   const s = streamAt(x, z);
   return lerp(s.y + (fbm(x * .9, z * .9) - .5) * .1, g, smooth(1.1, 6.5, s.d) ** .8);
 }
+let _wn = null;
+function waterNormals() {      // a tiling ripple pattern for water, made once
+  if (_wn) return _wn;
+  const wn = canvasTex(256, 256, (c, w, h) => { const im = c.createImageData(w, h), H = (x, y) => fbm(x / 256 * 8 % 8 + 3, y / 256 * 8) ; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4, e = 1.2, wrapN = (u, v) => { const fx = u / w, fy = v / h, a = fbm(fx * 6, fy * 6), b = fbm((fx - 1) * 6, fy * 6), c2 = fbm(fx * 6, (fy - 1) * 6), d = fbm((fx - 1) * 6, (fy - 1) * 6); return lerp(lerp(a, b, fx), lerp(c2, d, fx), fy); };
+      const dx = (wrapN((x + e) % w, y) - wrapN((x - e + w) % w, y)) * 9, dy = (wrapN(x, (y + e) % h) - wrapN(x, (y - e + h) % h)) * 9; im.data[k] = 128 + dx * 127; im.data[k + 1] = 128 + dy * 127; im.data[k + 2] = 255; im.data[k + 3] = 255; } c.putImageData(im, 0, 0); }, false);
+  wn.wrapS = wn.wrapT = THREE.RepeatWrapping;
+  return _wn = wn;
+}
 const world = { water: null, falls: [], fire: [], fireLight: null, sun: null, shafts: [], marks: {} };
 
 function buildLand(root, q) {
@@ -300,9 +309,7 @@ function buildLand(root, q) {
       if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); } }
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); bg.setIndex(idx); bg.computeVertexNormals(); return bg; };
   const bed = new THREE.Mesh(ribbon(2.6, null, 2.2), pbr('large_pebbles', { color: 0x9a927f })); bed.receiveShadow = true; root.add(bed);
-  const wn = canvasTex(256, 256, (c, w, h) => { const im = c.createImageData(w, h), H = (x, y) => fbm(x / 256 * 8 % 8 + 3, y / 256 * 8) ; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4, e = 1.2, wrapN = (u, v) => { const fx = u / w, fy = v / h, a = fbm(fx * 6, fy * 6), b = fbm((fx - 1) * 6, fy * 6), c2 = fbm(fx * 6, (fy - 1) * 6), d = fbm((fx - 1) * 6, (fy - 1) * 6); return lerp(lerp(a, b, fx), lerp(c2, d, fx), fy); };
-      const dx = (wrapN((x + e) % w, y) - wrapN((x - e + w) % w, y)) * 9, dy = (wrapN(x, (y + e) % h) - wrapN(x, (y - e + h) % h)) * 9; im.data[k] = 128 + dx * 127; im.data[k + 1] = 128 + dy * 127; im.data[k + 2] = 255; im.data[k + 3] = 255; } c.putImageData(im, 0, 0); }, false);
-  wn.wrapS = wn.wrapT = THREE.RepeatWrapping;
+  const wn = waterNormals();
   world.water = new THREE.Mesh(ribbon(3.4, .16, 1.6), new THREE.MeshStandardMaterial({ color: 0x0c1f1a, roughness: .1, metalness: 0, normalMap: wn, normalScale: new THREE.Vector2(.3, .3), transparent: true, opacity: .7, envMapIntensity: 1.15, side: THREE.DoubleSide }));
   root.add(world.water);
   const foam = canvasTex(128, 256, (c, w, h) => { for (let i = 0; i < 110; i++) { const x = rnd() * w, y = rnd() * h, l = 20 + rnd() * 70; const gr = c.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, `rgba(255,255,255,${.25 + rnd() * .5})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(x, y, 1.5 + rnd() * 3, l); c.fillRect(x, y - h, 3, l); } });
@@ -432,13 +439,13 @@ const ZONES = [
   { x0: .15, x1: 1.25, z0: -15.7, z1: -13.7, y: (x, z) => lerp(.3, groundH(.7, -15.7), smooth(-14.2, -15.6, z)) },
 ];
 const BLOCKS = [[-2.75, .15, 2.2, 3.3], [-4.3, -3.2, -.45, 1.85], [-2.0, -.6, .45, 1.25], [.35, 1.25, 2.3, 3.0], [-4.4, -3.4, -2.1, -1.1], [-.75, 1.75, -12.45, -10.55], [6.9, 7.9, -3.4, -2.4], [5.5, 6.5, -3.6, -2.6], [4.7, 5.5, -3.6, -2.8]];
-function floorAt(x, z) {                               // the floor height here, or null where there is no walking
+function houseFloor(x, z) {                               // the floor height here, or null where there is no walking
   for (const b of BLOCKS) if (x > b[0] && x < b[1] && z > b[2] && z < b[3]) return null;
   for (const a of ZONES) if (x >= a.x0 && x <= a.x1 && z >= a.z0 && z <= a.z1) return a.y(x, z);
   return trailDist(x, z) < 1.25 ? groundH(x, z) : null;
 }
 // Places worth standing in. Looking at (or tapping) a marker walks there, by way of the places in between.
-const NODES = {
+const HOUSE_NODES = {
   living: { p: [1.9, 3.0], name: 'Living room', say: 'Cedar ceiling on oak beams, skylights, a flagstone floor.', to: ['fire', 'corner', 'door', 'hallA'] },
   fire: { p: [.3, -1.6], name: 'Fireplace', say: 'Dry-laid ledgestone on a raised concrete hearth.', to: ['living', 'west', 'door'] },
   west: { p: [-2.4, -.9], name: 'Oak shelves', say: 'Oak shelving and stoneware under the high windows.', to: ['fire'] },
@@ -457,7 +464,82 @@ const NODES = {
   t4: { p: [10.2, -21.2], name: 'Stream bank', say: 'Mossy boulders, ferns and running water.', to: ['t3', 't5'] }, t5: { p: [11.3, -27], name: 'Upstream', say: '', to: ['t4', 't6'] },
   t6: { p: [12.2, -34], name: 'Cascades', say: '', to: ['t5', 't7'] }, t7: { p: [12.9, -39.6], name: 'Upper falls', say: 'The top of the trail. Turn round for the way home.', to: ['t6'] },
 };
+const PLACES = {};
+PLACES.house = { name: 'The Forest House', sky: 'forest', fog: [0xa9b8a6, .0105], sun: [11, 26, 13, 0xfff0d8, 3.4], nodes: HOUSE_NODES, floor: houseFloor, ground: (x, z) => groundH(x, z), start: [1.9, 3.0, .42, 'living'],
+  signs: [{ p: [1.7, 2.35, -1.3], to: 'coast', label: 'To the coast trail' }],
+  build(root, q) { buildLand(root, q); buildHouse(root); },
+  tick(t) { world.water.material.normalMap.offset.set(t * .02, -t * .11); if (world.falls[0]) world.falls[0].material.map.offset.y = t * .9;
+    world.fire.forEach((s, i) => { const k = .5 + .5 * Math.sin(t * (9 + i * 2.3) + i * 1.7); s.scale.set(.26 + k * .1, .34 + k * .3, 1); s.position.y = .72 + k * .1; s.material.opacity = .55 + k * .4; }); world.fireLight.intensity = 4.2 + Math.sin(t * 11) * .9 + Math.sin(t * 23) * .5; },
+  loud: () => clamp(.5 / (1 + streamAt(player.x, player.z).d * .22), .03, .4) };
 function routeTo(from, to) { const prev = { [from]: null }, q = [from]; while (q.length) { const n = q.shift(); if (n === to) break; for (const m of NODES[n].to) if (!(m in prev)) { prev[m] = n; q.push(m); } } const out = []; for (let n = to; n && n !== from; n = prev[n]) out.unshift(n); return out; }
+// ───── the coast trail: a sandy path through shore pines, over the dune and down to the sea ─────
+const shoreX = z => 30 + 4 * Math.sin(z * .04) + 2 * Math.sin(z * .11);         // where the water meets the sand
+const COAST_TRAIL = [[-38, 18], [-28, 12], [-18, 10], [-9, 3], [-2, -4], [4, -8], [9, -15], [14, -22], [19, -30], [24, -36], [27, -44], [25.5, -56]];
+function coastTrailDist(x, z) { let b = 1e9; for (let i = 0; i < COAST_TRAIL.length - 1; i++) { const [ax, az] = COAST_TRAIL[i], [bx, bz] = COAST_TRAIL[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return b; }
+function coastH(x, z) {
+  const u = x - shoreX(z);                                                        // metres out to sea (negative: inland)
+  if (u > -22) return Math.max(-2.5, -u * .075) + (fbm(x * .5, z * .5) - .5) * .06;      // the beach, sloping under the water
+  const up = smooth(-22, -36, u), path = 1 - smooth(.6, 2.6, coastTrailDist(x, z));
+  return 1.65 + up * 4.4 + (fbm(x * .06 + 3, z * .06) - .5) * 3.2 * up + (fbm(x * .25, z * .25) - .5) * .7 * up * (1 - path) - path * .12 * up;
+}
+function coastFloor(x, z) { const u = x - shoreX(z); if (coastTrailDist(x, z) < 1.4 || (u > -21 && u < -.2 && z > -72 && z < 6)) return coastH(x, z); return null; }
+const COAST_NODES = (() => { const names = { 0: ['Pine wood', 'Shore pines on a floor of fallen needles.'], 2: ['Sandy path', ''], 4: ['Dune crest', 'The sea opens out beyond the last pines.'], 6: ['Down the dune', ''], 8: ['The beach', 'Open sand. Walk anywhere along it.'], 10: ["Water's edge", 'Surf running up the wet sand.'], 11: ['Far strand', 'The end of the walk. Turn round for the way back.'] }, n = {};
+  COAST_TRAIL.forEach((p, i) => { n['c' + i] = { p, name: (names[i] || ['Coast trail', ''])[0], say: (names[i] || ['', ''])[1], to: [i ? 'c' + (i - 1) : null, i < COAST_TRAIL.length - 1 ? 'c' + (i + 1) : null].filter(Boolean) }; }); return n; })();
+
+function buildCoast(root, q) {
+  const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), E = new THREE.Euler(), colr = new THREE.Color();
+  // sand: no scan of clean sand was to be had, so its grain and ripples are made here
+  const sandC = canvasTex(256, 256, (c, w, h) => { const im = c.createImageData(w, h); for (let i = 0; i < w * h; i++) { const v = 204 + (Math.random() - .5) * 30 + (Math.random() < .02 ? -50 : 0); im.data[i * 4] = v; im.data[i * 4 + 1] = v * .95; im.data[i * 4 + 2] = v * .84; im.data[i * 4 + 3] = 255; } c.putImageData(im, 0, 0); }); sandC.wrapS = sandC.wrapT = THREE.RepeatWrapping;
+  const N = q.low ? 120 : 170, S = 190, g = new THREE.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, uv = g.attributes.uv, col = new Float32Array(p.count * 3), wgt = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i) - 22, u = x - shoreX(z); p.setZ(i, z); p.setY(i, coastH(x, z)); uv.setXY(i, x / 3, z / 3);
+    const sandy = Math.max(smooth(-30, -22, u), 1 - smooth(.7, 2.2, coastTrailDist(x, z))), wet = smooth(-5, 0, u), sh = .8 + fbm(x * .2, z * .2) * .35;        // sand on the beach and the path, needle litter under the trees
+    wgt[i] = sandy; col[i * 3] = lerp(sh, 1 - wet * .38, sandy); col[i * 3 + 1] = lerp(sh, 1 - wet * .36, sandy); col[i * 3 + 2] = lerp(sh, 1 - wet * .3, sandy); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('sandy', new THREE.BufferAttribute(wgt, 1)); g.computeVertexNormals();
+  const gm = new THREE.MeshStandardMaterial({ map: A.tex.coast_land_rocks_01_diff, normalMap: A.tex.coast_land_rocks_01_nor, roughnessMap: A.tex.coast_land_rocks_01_arm, metalness: 0, vertexColors: true, envMapIntensity: .5 });
+  gm.onBeforeCompile = sh => { sh.uniforms.sandMap = { value: sandC };          // blend the scanned forest floor into sand by a per-vertex weight
+    sh.vertexShader = 'attribute float sandy; varying float vSandy;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSandy = sandy;');
+    sh.fragmentShader = 'uniform sampler2D sandMap; varying float vSandy;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, pow(texture2D(sandMap, vMapUv * 2.7).rgb, vec3(2.2)) * vColor, smoothstep(.25, .75, vSandy));').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .95, vSandy);'); };
+  const land = new THREE.Mesh(g, gm); land.receiveShadow = true; root.add(land);
+  // the sea, and three lines of surf that run up the beach and fall back
+  world.water = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x163a44, roughness: .32, metalness: 0, normalMap: waterNormals(), normalScale: new THREE.Vector2(.3, .3), transparent: true, opacity: .9, envMapIntensity: 1.2 }));
+  world.water.material.normalMap.repeat.set(1, 1); world.water.geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 90; }); world.water.position.set(200, 0, -22); root.add(world.water);
+  const foamT = canvasTex(256, 64, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.55, 'rgba(255,255,255,.5)'); gr.addColorStop(.85, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(0,0,0,${rnd() * .5})`; c.beginPath(); c.ellipse(rnd() * w, rnd() * h * .8, 2 + rnd() * 9, 1 + rnd() * 3, 0, 0, TAU); c.fill(); } }); foamT.wrapS = THREE.RepeatWrapping;
+  world.surf = [0, 1, 2].map(k => { const pos = [], uvs = [], idx = []; for (let i = 0; i <= 90; i++) { const z = 60 - i * 2, x = shoreX(z); pos.push(x, .03, z, x + 3.2, .03, z); uvs.push(i / 6, 1, i / 6, 0); if (i) { const b = i * 2; idx.push(b - 2, b - 1, b, b - 1, b + 1, b); } }
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); bg.setIndex(idx);
+    const m = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ map: foamT, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 3 + k; root.add(m); return m; });
+  // headlands in the haze
+  const hg = new THREE.IcosahedronGeometry(1, 5), hp = hg.attributes.position; for (let i = 0; i < hp.count; i++) { const v = V3(hp.getX(i), hp.getY(i), hp.getZ(i)), k = .8 + fbm(v.x * 1.6 + 2, v.y * 1.6 + v.z) * .5; hp.setXYZ(i, v.x * k, Math.max(0, v.y) * k, v.z * k); } hg.computeVertexNormals();
+  for (const [x, z, sx, sy, sz] of [[30, -230, 90, 22, 40], [120, -190, 40, 8, 22], [-20, -260, 120, 30, 50], [80, 210, 70, 14, 36]]) { const m = new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ color: 0x2f3a33, roughness: 1 })); m.position.set(x, -1, z); m.scale.set(sx, sy, sz); root.add(m); }
+  // shore pines, shorter and more twisted than forest trees
+  const nT = q.low ? 40 : 64, kinds = ['Pine Medium', 'Pine Small', 'Pine Medium'].map((name, i) => { const t = new Tree(); t.options.copy(loadPresetSafe(name)); const o = t.options, k = q.low ? .5 : .75; o.seed = 900 + i * 517;
+    o.branch.children[0] = Math.round(o.branch.children[0] * k); o.leaves.count = Math.round(o.leaves.count * (q.low ? .5 : .65)); o.leaves.size *= q.low ? 1.5 : 1.25; o.branch.gnarliness[0] = .16; o.branch.gnarliness[1] = .14; o.branch.start[1] = .42; o.branch.sections[1] = q.low ? 5 : 7; o.branch.segments[1] = q.low ? 3 : 4; o.branch.segments[0] = q.low ? 6 : 8; o.branch.sections[0] = q.low ? 8 : 10;
+    t.generate(); t.branchesMesh.geometry.computeBoundingBox(); const mk = m => { const im = new THREE.InstancedMesh(m.geometry, m.material, nT); im.count = 0; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; root.add(im); return im; };
+    return { hgt: t.branchesMesh.geometry.boundingBox.max.y, wood: mk(t.branchesMesh), leaf: mk(t.leavesMesh) }; });
+  for (let t = 0, tries = 0; t < nT && tries < 5000; tries++) { const x = rr(-70, 12), z = rr(-90, 55), u = x - shoreX(z); if (u > -25 || coastTrailDist(x, z) < 2.2) continue; if (u > -30 && rnd() < .6) continue;
+    const k = kinds[t % 3], sc = rr(9, 17) * (u > -32 ? .7 : 1) / k.hgt; M.compose(V3(x, coastH(x, z) - .25, z), Qn.setFromEuler(E.set(rr(-.1, .1), rnd() * TAU, rr(-.12, .04))), V3(sc, sc, sc)); k.wood.setMatrixAt(k.wood.count++, M); k.leaf.setMatrixAt(k.leaf.count++, M); t++; }
+  // dune grass: pale tufts on the dune face and along the path
+  const blade = canvasTex(128, 128, (c, w, h) => { c.lineCap = 'round'; for (let i = 0; i < 46; i++) { const x = 20 + rnd() * 88, lean = (rnd() - .5) * 60, top = 6 + rnd() * 50; c.strokeStyle = `hsl(${48 + rnd() * 30},${22 + rnd() * 20}%,${48 + rnd() * 30}%)`; c.lineWidth = .9 + rnd() * 1.1; c.beginPath(); c.moveTo(x, 127); c.quadraticCurveTo(x + lean * .2, 70, x + lean, top); c.stroke(); } }); blade.generateMipmaps = false; blade.minFilter = THREE.LinearFilter;
+  const tg = new THREE.BufferGeometry(), tp = [], tu = [], ti = []; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, cx = Math.cos(a) * .5, cz = Math.sin(a) * .5, b = k * 4; tp.push(-cx, 0, -cz, cx, 0, cz, -cx * 1.25, 1, -cz * 1.25, cx * 1.25, 1, cz * 1.25); tu.push(0, 0, 1, 0, 0, 1, 1, 1); ti.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+  tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(tu, 2)); tg.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(36).fill(0).map((v, i) => i % 3 === 1 ? 1 : 0), 3)); tg.setIndex(ti);
+  const nG = q.low ? 2200 : 5000, grass = new THREE.InstancedMesh(tg, new THREE.MeshBasicMaterial({ map: blade, alphaTest: .35, side: THREE.DoubleSide }), nG); let ng = 0;
+  for (let tries = 0; ng < nG && tries < 40000; tries++) { const x = rr(-60, 30), z = rr(-85, 50), u = x - shoreX(z), td = coastTrailDist(x, z); if (u > -17.5 || td < 1.2) continue; if (u < -36 && td > 7 && rnd() < .8) continue; if (fbm(x * .3, z * .3) < .5) continue;
+    const sc = rr(.32, .7) * (u > -22 ? .7 : 1); M.compose(V3(x, coastH(x, z) - .03, z), Qn.setFromEuler(E.set(rr(-.15, .15), rnd() * TAU, rr(-.15, .15))), V3(sc * 1.2, sc, sc * 1.2)); grass.setMatrixAt(ng, M); grass.setColorAt(ng++, colr.setHSL(.13 + rnd() * .08, .2, .42 + rnd() * .3)); }
+  grass.count = ng; grass.receiveShadow = true; grass.frustumCulled = false; root.add(grass);
+  // driftwood, and a few sea-worn boulders
+  const dm = pbr('bark_brown_02', { color: new THREE.Color(1.5, 1.45, 1.38), env: .4 });
+  for (const [x, z, len, r, ry] of [[1.5, -5.2, 3.2, .2, .5], [12, -13, 5, .26, 1.9], [17, -20, 4, .18, .2], [21, -41, 6, .3, 1.2], [13, -33, 3, .16, 2.6], [23, -8, 4.5, .22, .9], [16, -52, 5, .24, 2.2]]) { const cg = new THREE.CylinderGeometry(r * .7, r, len, 9, 6), cp = cg.attributes.position; for (let i = 0; i < cp.count; i++) cp.setX(i, cp.getX(i) + Math.sin(cp.getY(i) * 1.1) * .12); cg.computeVertexNormals(); const cu = cg.attributes.uv; for (let i = 0; i < cu.count; i++) cu.setY(i, cu.getY(i) * len / 1.2);
+    const m = new THREE.Mesh(cg, dm); m.rotation.set(0, ry, Math.PI / 2 - .05, 'YXZ'); m.position.set(x, coastH(x, z) + r * .7, z); m.castShadow = m.receiveShadow = true; root.add(m); }
+  for (const [x, z, s, r] of [[26, -24, 1.1, 1], [28.5, -50, 1.6, 2.5]].slice(0, q.low ? 1 : 2)) put(root, 'boulder_01', x, coastH(x, z) - .3 * s, z, r, s);
+  // low sun through the pines
+  const shaft = canvasTex(64, 256, (c, w, h) => { const gr = c.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,236,200,0)'); gr.addColorStop(.5, 'rgba(255,236,200,.5)'); gr.addColorStop(1, 'rgba(255,236,200,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,.9)'); v.addColorStop(.3, 'rgba(0,0,0,0)'); v.addColorStop(.75, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = v; c.fillRect(0, 0, w, h); });
+  for (const [x, z, s] of [[-30, 4, 1.2], [-20, 18, 1], [-12, -6, 1.3], [-24, -10, 1.1], [-6, 12, 1], [-36, 24, 1.3]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(4 * s, 20), new THREE.MeshBasicMaterial({ map: shaft, transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); m.position.set(x, coastH(x, z) + 8, z); m.rotation.set(0, -.3, .75, 'YXZ'); m.renderOrder = 4; root.add(m); world.shafts.push(m); }
+}
+PLACES.coast = { name: 'The Coast Trail', sky: 'dawn', fog: [0xc9cfc8, .0085], sun: [-20, 15, 7, 0xffdcae, 3.2], nodes: COAST_NODES, floor: coastFloor, ground: coastH, start: [-38, 18, -1.05, 'c0'],
+  signs: [{ p: [-34.5, 0, 19.2], to: 'house', label: 'To the forest house' }], build: buildCoast,
+  tick(t) { world.water.material.normalMap.offset.set(t * .012, t * .02); world.surf.forEach((m, k) => { const ph = (t * .16 + k / 3) % 1; m.position.x = lerp(9, -1.6, Math.sin(ph * Math.PI) ** .8) - k * .3; m.position.y = Math.max(0, -m.position.x * .075) + .03; m.material.opacity = Math.sin(ph * Math.PI) * .85; }); },
+  loud: () => clamp(.55 / (1 + Math.abs(player.x - shoreX(player.z)) * .06), .06, .45) };
+PLACES.coast.signs[0].p[1] = coastH(-34.5, 19.2) + 2.3;
 // ───── looking: phone tilt in the goggles, a finger or the mouse otherwise ─────
 const sensorQ = new THREE.Quaternion(), _tq = new THREE.Quaternion(), _yq = new THREE.Quaternion(), _eu = new THREE.Euler(), _zq = new THREE.Quaternion(), _m4 = new THREE.Matrix4();
 const _q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), UP = V3(0, 1, 0), ZEE = V3(0, 0, 1), _v0 = V3(0, 0, 0), _v1 = V3(0, 0, 0), _v2 = V3(0, 0, 0);
@@ -526,7 +608,7 @@ function drawHUD() {
   if (ui.panel === 'fit') { drawFitHUD(g); hudTex.needsUpdate = true; return; }
   if (game.phase === 'calibrate') {
     const ng = game.calib.nogyro && !input.gyro, said = voice.status === 'on', fn = ui.fitNote && ui.fitNote.until > ENV.clock;
-    T(g, 'THE FOREST HOUSE', cx, 14, 46, '#fff', 'center', 800, 'Georgia, serif'); T(g, 'Slip the phone into your goggles.', cx, 72, 30, '#fff', 'center', 700);
+    T(g, place.name.toUpperCase(), cx, 14, 46, '#fff', 'center', 800, 'Georgia, serif'); T(g, 'Slip the phone into your goggles.', cx, 72, 30, '#fff', 'center', 700);
     T(g, fn ? ui.fitNote.text : 'Two rings, or hard to look at?', cx, 112, 26, fn ? '#ffcf5c' : '#dfeee6', 'center', 700);
     T(g, ng ? 'Tap ADJUST VIEW, below on the left.' : 'Look at ADJUST VIEW, below on the left. Close one eye to aim.', cx, 146, 26, '#dfeee6', 'center', 700); if (said) T(g, 'Or say "ADJUST VIEW".', cx, 180, 26, '#dfeee6', 'center', 700);
     g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, 64, 0, TAU); g.stroke(); g.beginPath(); for (const [a, b] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { g.moveTo(cx + a * 40, cy + b * 40); g.lineTo(cx + a * 92, cy + b * 92); } g.stroke();
@@ -545,9 +627,12 @@ function drawHUD() {
 function caption(node) { const n = NODES[node]; ui.caption = { name: n.name, say: n.say, until: ENV.clock + (n.say ? 7 : 3) }; $('cap').innerHTML = `<b>${n.name}</b>${n.say ? '<br>' + n.say : ''}`; $('cap').classList.add('on'); clearTimeout(caption.t); caption.t = setTimeout(() => $('cap').classList.remove('on'), n.say ? 7000 : 3000); ui.dirty = true; }
 
 // ───── markers to walk to, and what a look (or a tap) lands on ─────
+let NODES = HOUSE_NODES, place = PLACES.house;
+const floorAt = (x, z) => place.floor(x, z);
 function buildMarkers() {
   const tex = canvasTex(128, 128, c => { const g = c.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(160,255,225,.0)'); g.addColorStop(.55, 'rgba(160,255,225,.0)'); g.addColorStop(.7, 'rgba(160,255,225,.95)'); g.addColorStop(.82, 'rgba(160,255,225,.25)'); g.addColorStop(1, 'rgba(160,255,225,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); c.fillStyle = 'rgba(200,255,235,.9)'; c.beginPath(); c.arc(64, 64, 9, 0, TAU); c.fill(); });
-  for (const id in NODES) { const n = NODES[id], y = floorAt(n.p[0], n.p[1]) ?? 0; n.y = y; const m = new THREE.Mesh(new THREE.PlaneGeometry(.8, .8), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(n.p[0], y + .04, n.p[1]); m.renderOrder = 5; scene.add(m); world.marks[id] = m; }
+  world.markTex = tex;
+  const _unused = () => { for (const id in NODES) { const n = NODES[id], y = floorAt(n.p[0], n.p[1]) ?? 0; n.y = y; const m = new THREE.Mesh(new THREE.PlaneGeometry(.8, .8), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(n.p[0], y + .04, n.p[1]); m.renderOrder = 5; scene.add(m); world.marks[id] = m; } };
   const glowT = canvasTex(64, 64, c => { const g = c.createRadialGradient(32, 32, 1, 32, 32, 31); g.addColorStop(0, 'rgba(150,255,225,1)'); g.addColorStop(1, 'rgba(150,255,225,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
   const mark = (text, w) => { const m = new THREE.Group(), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
     const label = new THREE.Mesh(new THREE.PlaneGeometry(w, .34), new THREE.MeshBasicMaterial({ map: canvasTex(Math.round(w * 232), 80, (g, cw) => { g.font = `800 ${text.length > 6 ? 44 : 54}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#eafff9'; g.shadowColor = '#000'; g.shadowBlur = 8; g.fillText(text, cw / 2, 42); }), transparent: true, depthTest: false, fog: false, toneMapped: false }));
@@ -559,6 +644,7 @@ function findTarget(o, d) {
   let best = null, bd = 1e9; const sphere = (p, r, range, mk) => { const v = _v2.copy(p).sub(o), proj = v.dot(d); if (proj < .3 || proj > range || proj > bd) return; if (v.lengthSq() - proj * proj < r * r) { best = mk(); bd = proj; } };
   if (ui.panel === 'fit') return fitTarget(o, d);
   if (game.phase === 'calibrate') { sphere(game.calib.buoy, 6, 60, () => ({ id: 'start', label: 'START', dwell: 2, act: () => runCommand('ready') })); if (opt.mode === 'vr') sphere(game.calib.fit, 6, 60, () => ({ id: 'fitopen', label: 'ADJUST VIEW', dwell: 1.5, act: () => runCommand('fit_open') })); return best; }
+  for (const sg of place.signs) sphere(_v0.set(...sg.p), .5, 25, () => ({ id: 'sign_' + sg.to, label: sg.label, dwell: 2, act: () => enterPlace(sg.to) }));
   if (!player.path.length) for (const id of shownNodes()) { const n = NODES[id]; sphere(_v0.set(n.p[0], n.y + .15, n.p[1]), .5, 30, () => ({ id: 'n_' + id, label: n.name, dwell: 1.1, act: () => walkTo(id) })); }
   return best;
 }
@@ -572,6 +658,19 @@ function updateGaze(dt) {
   if (gaze.t < tgt.dwell) return;
   if (tgt.repeat) gaze.t = tgt.dwell - .5; else { gaze.done = tgt.id; gaze.target = null; gaze.t = 0; }
   tgt.act();
+}
+
+// ───── going from one place to another: the old one is cleared away and the new one built in its stead ─────
+function enterPlace(id) {
+  if (world.root) { scene.remove(world.root); world.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); for (const k in MATS) delete MATS[k]; }
+  place = PLACES[id]; NODES = place.nodes; opt.place = id; if (!TEST) saveOpt(); Object.assign(world, { water: null, falls: [], fire: [], fireLight: null, shafts: [], marks: {}, sx: null, shown: null });
+  const root = world.root = new THREE.Group(); scene.add(root); seed = 7; place.build(root, Q());
+  scene.environment = scene.background = A.hdr[place.sky]; scene.fog.color.setHex(place.fog[0]); scene.fog.density = place.fog[1]; world.sun.color.setHex(place.sun[3]); world.sun.intensity = place.sun[4];
+  for (const nid in NODES) { const n = NODES[nid]; n.y = place.floor(n.p[0], n.p[1]) ?? place.ground(n.p[0], n.p[1]); const m = new THREE.Mesh(new THREE.PlaneGeometry(.8, .8), new THREE.MeshBasicMaterial({ map: world.markTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(n.p[0], n.y + .05, n.p[1]); m.renderOrder = 5; root.add(m); world.marks[nid] = m; }
+  for (const sg of place.signs) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(512, 160, (c, w, h) => { c.fillStyle = 'rgba(12,22,20,.78)'; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 26); c.fill(); c.strokeStyle = '#7de8d0'; c.lineWidth = 5; c.stroke(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#7de8d0'; c.font = `700 30px ${FONT}`; c.fillText('TRAVEL', w / 2, 46); c.fillStyle = '#fff'; c.font = `700 46px Georgia, serif`; c.fillText(sg.label, w / 2, 104); }), transparent: true, depthTest: false, fog: false, toneMapped: false })); sp.scale.set(1.5, .47, 1); sp.position.set(...sg.p); sp.renderOrder = 890; root.add(sp); }
+  const [x, z, yaw, node] = place.start; player.x = x; player.z = z; player.y = place.floor(x, z) ?? 0; player.node = node; player.path = []; player.walking = false; rig.position.set(x, player.y, z);
+  if (game.phase === 'play') { updateLook(.016); faceYaw(yaw); caption(node); } else input.yaw = yaw;
+  return 'Now at ' + place.name + '.';
 }
 
 // ───── walking ─────
@@ -597,12 +696,13 @@ function updateWalk(dt) {
 }
 
 // ───── commands: voice, keys, the fit panel ─────
-const PLACES = [[/fire|hearth/, 'fire'], [/shel|pott/, 'west'], [/glass|corner|window/, 'corner'], [/terrace edge|rail/, 'rail'], [/terrace|deck|balcon|outside/, 'terrace'], [/dining|table/, 'dining'], [/hall|steps/, 'hallB'], [/living|sofa|lounge|home|back/, 'living'], [/falls|waterfall|top/, 't7'], [/cascade/, 't6'], [/stream|river|bank|water/, 't4'], [/trail|forest|woods|path/, 't1'], [/garden|door/, 'ddoor']];
+const SPOTS = [[/beach|sand/, 'c9'], [/water|sea|ocean|surf/, 'c11'], [/dune/, 'c5'], [/fire|hearth/, 'fire'], [/shel|pott/, 'west'], [/glass|corner|window/, 'corner'], [/terrace edge|rail/, 'rail'], [/terrace|deck|balcon|outside/, 'terrace'], [/dining|table/, 'dining'], [/hall|steps/, 'hallB'], [/living|sofa|lounge|home|back/, 'living'], [/falls|waterfall|top/, 't7'], [/cascade/, 't6'], [/stream|river|bank|water/, 't4'], [/trail|forest|woods|path/, 't1'], [/garden|door/, 'ddoor']];
 function matchCommand(raw) {
   const t = ' ' + String(raw).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ', has = re => re.test(t), fit = matchFit(t, has); if (fit) return fit;
   if (has(/ (ready|start|begin|let's go) /)) return 'ready'; if (has(/ (stop|halt|wait|stay|whoa) /)) return 'stop';
   if (has(/ turn (around|round|back) | about face /)) return 'turn_around'; if (has(/ (turn|look) left /)) return 'turn_left'; if (has(/ (turn|look) right /)) return 'turn_right';
-  for (const [re, id] of PLACES) if (re.test(t) && has(/ (go|walk|take|show|head|to|see) /)) return 'go_' + id;
+  if (has(/ (go|take|travel|back) /) && has(/ (coast|beach|sea|ocean|shore) /) && place !== PLACES.coast) return 'go_coast'; if (has(/ (go|take|travel|back) /) && has(/ (house|home|indoors|inside) /) && place !== PLACES.house) return 'go_house';
+  for (const [re, id] of SPOTS) if (re.test(t) && has(/ (go|walk|take|show|head|to|see) /)) return 'go_' + id;
   if (has(/ (walk|forward|go|onward|keep going) /)) return 'walk'; if (has(/ (close|done) /)) return 'close_panel';
   return null;
 }
@@ -614,7 +714,7 @@ function runCommand(cmd) {
   if (cmd === 'stop') { player.walking = false; player.path = []; ui.hint = ''; return 'Stopped.'; }
   if (cmd === 'walk') { player.walking = true; player.path = []; return 'Walking.'; }
   if (cmd === 'turn_around') { input.bodyYaw += Math.PI; input.yaw += Math.PI; return 'Turned.'; } if (cmd === 'turn_left') { input.bodyYaw += .7; input.yaw += .7; return 'Turned.'; } if (cmd === 'turn_right') { input.bodyYaw -= .7; input.yaw -= .7; return 'Turned.'; }
-  if (cmd.startsWith('go_')) return walkTo(cmd.slice(3));
+  if (cmd.startsWith('go_')) return PLACES[cmd.slice(3)] ? enterPlace(cmd.slice(3)) : NODES[cmd.slice(3)] ? walkTo(cmd.slice(3)) : 'That is not in this place.';
   return '';
 }
 function startVoice() {
@@ -653,7 +753,7 @@ function startSound() {            // the stream: filtered noise, louder as you 
 }
 function startPlay() {
   game.phase = 'play'; calibMark.visible = fitMark.visible = false; $('vrmarks').classList.remove('calib'); if (ui.panel) openPanel(null);
-  updateLook(.016); faceYaw(.42); resize(); caption('living'); ui.hint = opt.mode === 'vr' ? 'Look at a glowing ring to walk there.' : ''; setTimeout(() => { if (ui.hint.startsWith('Look at a')) { ui.hint = ''; ui.dirty = true; } }, 16000);
+  updateLook(.016); faceYaw(place.start[2]); resize(); caption(place.start[3]); ui.hint = opt.mode === 'vr' ? 'Look at a glowing ring to walk there.' : ''; setTimeout(() => { if (ui.hint.startsWith('Look at a')) { ui.hint = ''; ui.dirty = true; } }, 16000);
 }
 function paintMenu() {
   if (!$('fit_sep')) buildFitMenu();
@@ -680,7 +780,7 @@ let last = 0, hudT = 0;
 function tick(dt) {
   ENV.clock += dt; updateLook(dt);
   if (game.phase === 'calibrate') {
-    const c = game.calib, show = ui.panel !== 'fit'; if (input.gyro && !c.faced && Math.abs(headPitch) < .5) { c.faced = true; faceAhead(.42); }
+    const c = game.calib, show = ui.panel !== 'fit'; if (input.gyro && !c.faced && Math.abs(headPitch) < .5) { c.faced = true; faceAhead(place.start[2]); }
     let d = headYaw - calibYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > .5) c.follow = true; if (c.follow) { calibYaw += d * .16; if (Math.abs(d) < .04) c.follow = false; }
     const put2 = (m, yaw, aim) => { const [fx, fz] = forward(yaw); m.position.set(player.x + fx * 36, player.y + EYE - 13.5, player.z + fz * 36); m.rotation.y = yaw; aim.copy(m.position).y += 2.2; };
     put2(calibMark, calibYaw - .19, c.buoy); put2(fitMark, calibYaw + .23, c.fit); calibMark.visible = fitMark.visible = show;
@@ -689,11 +789,10 @@ function tick(dt) {
   if (game.phase === 'play') updateWalk(dt); else { rig.position.set(player.x, player.y, player.z); for (const id in world.marks) world.marks[id].visible = false; world.shown = null; }
   updateGaze(dt); placeHUD();
   // living things: water, white water, fire, light shafts, the sun's shadow following the visitor
-  const t = ENV.clock; world.water.material.normalMap.offset.set(t * .02, -t * .11); if (world.falls[0]) world.falls[0].material.map.offset.y = t * .9;
-  world.fire.forEach((s, i) => { const k = .5 + .5 * Math.sin(t * (9 + i * 2.3) + i * 1.7); s.scale.set(.26 + k * .1, .34 + k * .3, 1); s.position.y = .72 + k * .1; s.material.opacity = .55 + k * .4; }); world.fireLight.intensity = 4.2 + Math.sin(t * 11) * .9 + Math.sin(t * 23) * .5;
+  const t = ENV.clock; place.tick(t);
   world.shafts.forEach((m, i) => { m.material.opacity = .14 + .07 * Math.sin(t * .3 + i * 2); });
-  const sx = Math.round(player.x / 4) * 4, sz = Math.round(player.z / 4) * 4; if (sx !== world.sx || sz !== world.sz) { world.sx = sx; world.sz = sz; world.sun.target.position.set(sx, 0, sz); world.sun.position.set(sx + 11, 26, sz + 13); renderer.shadowMap.needsUpdate = true; }      // nothing that casts a shadow moves, so the shadows are redrawn only when the visitor has gone a few steps
-  if (sound) sound.g.gain.value = lerp(sound.g.gain.value, game.phase === 'play' ? clamp(.5 / (1 + streamAt(player.x, player.z).d * .22), .03, .4) : 0, .05);
+  const sx = Math.round(player.x / 4) * 4, sz = Math.round(player.z / 4) * 4, sy = Math.round(player.y); if (sx !== world.sx || sz !== world.sz) { world.sx = sx; world.sz = sz; world.sun.target.position.set(sx, sy, sz); world.sun.position.set(sx + place.sun[0], sy + place.sun[1], sz + place.sun[2]); renderer.shadowMap.needsUpdate = true; }      // nothing that casts a shadow moves, so the shadows are redrawn only when the visitor has gone a few steps
+  if (sound) sound.g.gain.value = lerp(sound.g.gain.value, game.phase === 'play' ? place.loud() : 0, .05);
   hudT -= dt; if (hud.visible && (ui.dirty || hudT <= 0)) { drawHUD(); ui.dirty = false; hudT = .25; }
 }
 function loop(now) {
@@ -707,16 +806,15 @@ async function init() {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(66, 1, .06, 600); rig = new THREE.Group(); rig.add(camera); camera.position.y = EYE; scene.add(rig);
   if (TEST) { opt.mode = QS.get('mode') || 'mono'; opt.quality = QS.get('q') || 'high'; opt.fit = Object.assign(fitAuto(), JSON.parse(QS.get('fit') || '{}')); }
   try { await loadAll(f => { $('go').textContent = `LOADING ${Math.round(f * 100)}%`; }); } catch (e) { return window.bootFailed('Part of the house could not be downloaded. Check the connection and reload.'); }
-  const q = Q(); scene.environment = A.hdr; scene.background = A.hdr; scene.backgroundBlurriness = .06; scene.backgroundIntensity = .85; scene.fog = new THREE.FogExp2(0xa9b8a6, .0105);
+  const q = Q(); scene.backgroundBlurriness = .06; scene.backgroundIntensity = .85; scene.fog = new THREE.FogExp2(0xa9b8a6, .0105);
   world.sun = new THREE.DirectionalLight(0xfff0d8, 3.4); world.sun.castShadow = true; const sc = world.sun.shadow.camera; sc.left = sc.bottom = -22; sc.right = sc.top = 22; sc.near = 1; sc.far = 80; world.sun.shadow.mapSize.setScalar(q.low ? 1536 : 3072); world.sun.shadow.bias = -.0006; world.sun.shadow.normalBias = .04; scene.add(world.sun, world.sun.target);
   scene.add(new THREE.HemisphereLight(0xe4efe6, 0x6b5f4c, .75));
-  buildLand(scene, q); buildHouse(scene); buildHUD(); buildMarkers(); bindControls();
-  player.y = 0; rig.position.set(player.x = 1.9, 0, player.z = 3.0); input.yaw = .42; applyQuality();
+  buildHUD(); buildMarkers(); bindControls(); enterPlace(TEST ? QS.get('place') || 'house' : PLACES[opt.place] ? opt.place : 'house'); applyQuality();
   if (TEST) { game.phase = QS.has('calib') ? 'calibrate' : 'play'; if (game.phase === 'play') startPlay(); $('start').style.display = 'none'; resize();
-    window.__dbg = { THREE, opt, ui, game, input, player, gaze, eyes, lay: view, NODES, world, camera: () => camera, hud: () => hud, panel: () => panelMesh, cells: () => fitCells, cmd: runCommand, match: matchCommand, floorAt, groundH, info: () => renderer.info.render,
+    window.__dbg = { THREE, opt, ui, game, input, player, gaze, eyes, lay: view, nodes: () => NODES, enterPlace, world, camera: () => camera, hud: () => hud, panel: () => panelMesh, cells: () => fitCells, cmd: runCommand, match: matchCommand, floorAt, groundH, info: () => renderer.info.render,
       frame(dt = 1 / 30) { tick(dt); render(); }, sim(s, dt = 1 / 20) { for (let t = 0; t < s; t += dt) tick(dt); }, shot() { return renderer.domElement.toDataURL('image/jpeg', .86); },
-      at(x, z, yawDeg = 0, pitchDeg = 0) { player.x = x; player.z = z; player.path = []; const f = floorAt(x, z); player.y = f ?? groundH(x, z); player.node = nearestNode(); input.yaw = yawDeg * DEG; input.pitch = pitchDeg * DEG; tick(.016); tick(.016); render(); } };
-  } else { document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { const k = b.parentElement.dataset.opt; opt[k] = b.dataset.v; saveOpt(); paintMenu(); })); $('go').addEventListener('click', onStart); $('go').textContent = 'START'; $('go').disabled = false; paintMenu(); setTimeout(paintMenu, 1500); requestAnimationFrame(loop); }
+      at(x, z, yawDeg = 0, pitchDeg = 0) { player.x = x; player.z = z; player.path = []; const f = floorAt(x, z); player.y = f ?? place.ground(x, z); player.node = nearestNode(); input.yaw = yawDeg * DEG; input.pitch = pitchDeg * DEG; tick(.016); tick(.016); render(); } };
+  } else { document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { const k = b.parentElement.dataset.opt; opt[k] = b.dataset.v; saveOpt(); if (k === 'place') enterPlace(opt.place); paintMenu(); })); $('go').addEventListener('click', onStart); $('go').textContent = 'START'; $('go').disabled = false; paintMenu(); setTimeout(paintMenu, 1500); requestAnimationFrame(loop); }
 }
 init().catch(e => window.bootFailed(String(e && e.message || e)));
 </script></body></html>

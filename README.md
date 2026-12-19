@@ -1,4 +1,4 @@
-# The Forest House
+# Walks in VR — the Forest House and the Coast Trail
 
 A walk in VR for phone goggles: a timber-and-stone house, its terrace over a stream, and the trail up the water.
 
