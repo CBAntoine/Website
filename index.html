@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontario Rights Kit: deadlines, free legal help and where to go</title>
+<meta name="description" content="Free plain-language guide for people in Ontario. Ten common situations, each with the right involved, the first steps, the deadline and a free number to call. Includes Brampton details, a letter builder and a records-request builder.">
+<link rel="canonical" href="https://ontario-rights-kit.netlify.app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ontario Rights Kit">
+<meta property="og:description" content="What to do, where to go and how long you have when a right is on the line. Free, plain language, no sign-up.">
+<meta property="og:url" content="https://ontario-rights-kit.netlify.app/">
+<meta property="og:image" content="https://ontario-rights-kit.netlify.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a5c44">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a5c44'/%3E%3Crect x='5' y='5' width='54' height='54' rx='8' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-size='34' font-weight='700' text-anchor='middle' fill='%23fff'%3ER%3C/text%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2")}
+:root{/* Plan: Ontario highway guide signs. Green panels carry navigation, amber plates carry deadlines, the rest is quiet paper and ink. One column of numbered routes. */
+--paper:#eef1ee;--card:#fbfcfb;--ink:#12201a;--muted:#52635a;--rule:#cdd6d0;--sign:#0a5c44;--sign-ink:#f7fbf8;--route:#0a5c44;--due:#f4b400;--due-ink:#1c1600;--stop:#a8231c;--stop-ink:#ffffff;
+--display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:"Atkinson Hyperlegible",Verdana,Geneva,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0c1411;--card:#15211c;--ink:#e6eee9;--muted:#9db0a6;--rule:#2c3b34;--sign:#0f7355;--sign-ink:#f3faf6;--route:#63cfa8;--due:#f6c12c;--due-ink:#1c1600;--stop:#f08a83;--stop-ink:#2a0906;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0c1411;--card:#15211c;--ink:#e6eee9;--muted:#9db0a6;--rule:#2c3b34;--sign:#0f7355;--sign-ink:#f3faf6;--route:#63cfa8;--due:#f6c12c;--due-ink:#1c1600;--stop:#f08a83;--stop-ink:#2a0906;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--body)}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance}
+p{margin:0}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--due);outline-offset:2px}
+.wrap{max-width:44rem;margin:0 auto;padding:16px;display:grid;gap:20px}
+.view{display:grid;gap:16px}
+.view[hidden]{display:none}
+.view h2{font-size:2.2rem;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.sub{color:var(--muted);max-width:60ch}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.sign{background:var(--sign);color:var(--sign-ink);border-radius:16px;padding:6px}
+.sign-in{border:3px solid var(--sign-ink);border-radius:11px;padding:18px 18px 16px;display:grid;gap:8px}
+.over{font:600 1.05rem/1 var(--display);letter-spacing:.14em;text-transform:uppercase}
+.sign h1{font-size:clamp(3.4rem,17vw,6rem);font-weight:700;text-transform:uppercase;letter-spacing:.01em}
+.lede{font-size:1.05rem;max-width:34ch}
+.exits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.exits a{font:600 1.08rem/1.05 var(--display);text-transform:uppercase;letter-spacing:.03em;text-align:center;text-decoration:none;padding:12px 2px;display:grid;place-items:center;min-height:48px;border-radius:6px;border:2px solid var(--route);color:var(--route);background:var(--card)}
+.exits a[aria-current="page"]{background:var(--sign);border-color:var(--sign);color:var(--sign-ink)}
+.checked{font-size:.88rem;color:var(--muted);border-left:3px solid var(--due);padding-left:10px}
+.share{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+</style>
+<header class="sign">
+<div class="sign-in">
+<p class="over">Ontario · Brampton</p>
+<h1>Rights kit</h1>
+<p class="lede">What to do, where to go and how long you have when a right is on the line.</p>
+</div>
+</header>
+<nav class="exits" id="exits" aria-label="Sections">
+<a href="#routes" data-view="routes" aria-current="page">Routes</a>
+<a href="#speak-up" data-view="speak-up">Speak up</a>
+<a href="#plan" data-view="plan">Plan</a>
+<a href="#watch" data-view="watch">Watch</a>
+</nav>
+<p class="checked">Phone numbers, fees and deadlines were checked against the linked official pages on 20 December 2026. Rules change, so confirm on the linked page before you rely on one. This is information, not legal advice.</p>
+<div class="share"><button class="btn" type="button" id="share" data-label="Share this kit">Share this kit</button><span class="note">Free to use and share. No sign-up, no cookies, no analytics.</span></div>
+
+<style>
+.jump{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.jump button{flex:none;font:600 1rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:999px;padding:9px 13px;cursor:pointer}
+.route{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--rule);border-left:6px solid var(--route);border-radius:4px;padding:16px 16px 14px 12px;scroll-margin-top:12px}
+.num{font:700 2.1rem/1 var(--display);color:var(--route);font-variant-numeric:tabular-nums}
+.route h3{font-size:1.6rem;font-weight:600}
+.route .b{display:grid;gap:10px}
+.route ol{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.plates{display:flex;flex-wrap:wrap;gap:8px}
+.plate{font-family:var(--display);border-radius:4px;padding:7px 11px 8px;line-height:1.05;display:grid;gap:2px;text-decoration:none}
+.plate small{font:400 .74rem/1.2 var(--body)}
+.plate b{font-size:1.4rem;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.plate.due{background:var(--due);color:var(--due-ink);box-shadow:inset 0 0 0 2px var(--due-ink)}
+.plate.now{background:var(--stop);color:var(--stop-ink)}
+.plate.help{background:var(--sign);color:var(--sign-ink)}
+.plate.info{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
+.src{font-size:.82rem;color:var(--muted)}
+.nw{white-space:nowrap}
+</style>
+<section class="view" id="view-routes" aria-labelledby="h-routes">
+<h2 id="h-routes">Ten routes</h2>
+<p class="sub">Each route gives the right involved, the first steps, the deadline and a free number to call.</p>
+<div class="jump" aria-label="Jump to a route">
+<button type="button" data-jump="r-police">Police stop</button>
+<button type="button" data-jump="r-complaint">Police complaint</button>
+<button type="button" data-jump="r-discrimination">Discrimination</button>
+<button type="button" data-jump="r-work">Work</button>
+<button type="button" data-jump="r-housing">Housing</button>
+<button type="button" data-jump="r-government">Government</button>
+<button type="button" data-jump="r-privacy">Privacy</button>
+<button type="button" data-jump="r-records">Records</button>
+<button type="button" data-jump="r-protest">Protest</button>
+<button type="button" data-jump="r-lawyer">Legal help</button>
+</div>
+
+<article class="route" id="r-police"><div class="num">01</div><div class="b">
+<h3>Stopped, detained or arrested by police</h3>
+<p>Police must tell you why they are holding you and tell you at once that you can speak to a lawyer. You can stay silent.</p>
+<ol>
+<li>Ask: “Am I being detained, or am I free to go?”</li>
+<li>Say: “I want to speak to a lawyer.” Police must let you call one in private.</li>
+<li>No lawyer of your own? Ask for duty counsel. It is free for anyone detained or arrested in Ontario.</li>
+<li>Driving? You must still show your licence, vehicle registration and proof of insurance when asked.</li>
+</ol>
+<div class="plates">
+<div class="plate now"><small>When</small><b>Right away</b></div>
+<a class="plate help" href="tel:18002650451"><small>Duty counsel, free, 24 hours</small><b>1-800-265-0451</b></a>
+</div>
+<p class="src">Charter sections 7, 9 and 10. Checked against <a href="https://www.cleo.on.ca/en/publications/polpower/what-are-my-rights-if-i-am-arrested-or-detained" rel="noopener">CLEO on arrest and detention</a>, <a href="https://www.cleo.on.ca/en/publications/handbook/what-if-the-police-arrest-or-charge-me" rel="noopener">CLEO on the hotline</a>, <a href="https://stepstojustice.ca/steps/criminal-law/1-ask-talk-lawyer/" rel="noopener">Steps to Justice</a>, <a href="https://stepstojustice.ca/steps/criminal-law/1-show-police-your-driving-documents" rel="noopener">Steps to Justice on driving stops</a> and the <a href="https://policestops-yourrights.ccla.org/" rel="noopener">CCLA police stops guide</a>.</p>
+</div></article>
+
+<article class="route" id="r-complaint"><div class="num">02</div><div class="b">
+<h3>Complaint about a police officer</h3>
+<p>The Law Enforcement Complaints Agency is independent of police. It takes complaints about municipal, regional and provincial officers in Ontario, which includes Peel Regional Police.</p>
+<ol>
+<li>Write down the date, time, place and any badge numbers while you remember them.</li>
+<li>File the agency's form online or by mail, and sign it. Anonymous complaints are not treated as public complaints.</li>
+<li>The Ontario Ombudsman cannot take complaints about municipal police, so this is the route.</li>
+</ol>
+<div class="plates">
+<div class="plate due"><small>Best filed within</small><b>6 months</b></div>
+<a class="plate help" href="tel:18774114773"><small>Complaints agency</small><b>1-877-411-4773</b></a>
+</div>
+<p class="src">Later complaints can be screened out. Checked against <a href="https://leca.ca/complaints/" rel="noopener">leca.ca</a>.</p>
+</div></article>
+
+<article class="route" id="r-discrimination"><div class="num">03</div><div class="b">
+<h3>Discrimination or harassment</h3>
+<p>Ontario's Human Rights Code covers discrimination and harassment at work, in housing and in services.</p>
+<ol>
+<li>Call the Human Rights Legal Support Centre. It gives free legal advice and helps with the application.</li>
+<li>File with the Human Rights Tribunal of Ontario within one year of the last incident.</li>
+<li>Banks, airlines, phone companies and the federal government fall under the Canadian Human Rights Commission instead: <span class="nw">1-888-214-1090</span>.</li>
+</ol>
+<div class="plates">
+<div class="plate due"><small>File within</small><b>1 year</b></div>
+<a class="plate help" href="tel:18666255179"><small>Legal Support Centre, free</small><b>1-866-625-5179</b></a>
+</div>
+<p class="src">Expect delay, and get help with the form: a watchdog found <a href="https://www.lawtimesnews.com/news/general/ontarios-human-rights-tribunal-reducing-backlog-with-onerous-filing-requirements-watchdog-says/389714" rel="noopener">93% of the tribunal's final decisions in 2023 and 2024</a> were procedural or jurisdictional dismissals. Checked against <a href="https://tribunalsontario.ca/hrto/application-and-hearing-process/" rel="noopener">Tribunals Ontario</a> and the <a href="https://hrlsc.on.ca/getting-started/" rel="noopener">Legal Support Centre</a>.</p>
+</div></article>
+
+<article class="route" id="r-work"><div class="num">04</div><div class="b">
+<h3>Unpaid wages and other workplace minimums</h3>
+<p>The Employment Standards Act sets minimums for wages, hours, leaves and termination pay.</p>
+<ol>
+<li>Raise it with the employer in writing and keep copies.</li>
+<li>File a claim with the Ministry of Labour online. It is free and needs no lawyer.</li>
+<li>In a union? Go to your union. Union members generally cannot file this claim.</li>
+</ol>
+<div class="plates">
+<div class="plate due"><small>File within</small><b>2 years</b></div>
+<a class="plate help" href="tel:18552557256"><small>Pro Bono Ontario, free advice</small><b>1-855-255-7256</b></a>
+</div>
+<p class="src">Checked against <a href="https://www.ontario.ca/document/your-guide-employment-standards-act-0/filing-claim" rel="noopener">ontario.ca on filing a claim</a>.</p>
+</div></article>
+
+<article class="route" id="r-housing"><div class="num">05</div><div class="b">
+<h3>Trouble with a landlord</h3>
+<p>The Landlord and Tenant Board decides disputes between tenants and landlords. A tribunal watchdog reports that <a href="https://law360.com/articles/2301331" rel="noopener">more than 90% of tenants</a> appear there without a lawyer.</p>
+<ol>
+<li>Keep every notice, message and receipt.</li>
+<li>Low-income tenants in Brampton, Caledon and Dufferin can get free advice from North Peel &amp; Dufferin Community Legal Services, 24 Queen St E, Suite 700, Brampton.</li>
+<li>Steps to Justice explains each notice and form in plain language.</li>
+</ol>
+<div class="plates">
+<div class="plate due"><small>Deadline</small><b>Varies by notice</b></div>
+<a class="plate help" href="tel:9054550160"><small>Community legal clinic</small><b>905-455-0160</b></a>
+</div>
+<p class="src">Each notice and application has its own clock; ask the clinic which applies. Checked against <a href="https://www.legalaid.on.ca/legal-clinics/north-peel-dufferin-community-legal-services" rel="noopener">Legal Aid Ontario's clinic listing</a>, the <a href="https://www.northpeeldufferinjustice.ca" rel="noopener">clinic's site</a> and <a href="https://stepstojustice.ca/" rel="noopener">Steps to Justice</a>.</p>
+</div></article>
+
+<article class="route" id="r-government"><div class="num">06</div><div class="b">
+<h3>A provincial or city service treated you unfairly</h3>
+<p>The Ontario Ombudsman reviews complaints about more than 1,000 public bodies: ministries, tribunals, cities, school boards, universities and colleges. The service is free and confidential.</p>
+<ol>
+<li>Try the organization's own complaint process first and keep the reply.</li>
+<li>Then call the Ombudsman or file online.</li>
+<li>Limits: it cannot reverse decisions of elected officials, and it does not take complaints about their conduct, municipal police or federal bodies.</li>
+</ol>
+<div class="plates">
+<div class="plate info"><small>Cost</small><b>Free</b></div>
+<a class="plate help" href="tel:18002631830"><small>Ontario Ombudsman</small><b>1-800-263-1830</b></a>
+</div>
+<p class="src">Checked against <a href="https://www.ombudsman.on.ca/" rel="noopener">ombudsman.on.ca</a>.</p>
+</div></article>
+
+<article class="route" id="r-privacy"><div class="num">07</div><div class="b">
+<h3>Someone mishandled your personal information</h3>
+<p>Businesses fall under federal privacy law. Ontario ministries, cities, police and school boards fall under Ontario's privacy laws.</p>
+<ol>
+<li>Write to the organization's privacy officer first.</li>
+<li>A business that does not fix it: complain to the Privacy Commissioner of Canada.</li>
+<li>An Ontario or municipal body that does not fix it: complain to the Information and Privacy Commissioner of Ontario.</li>
+</ol>
+<div class="plates">
+<div class="plate due"><small>After a provincial breach notice</small><b>1 year</b></div>
+<a class="plate help" href="tel:18002821376"><small>Privacy Commissioner of Canada</small><b>1-800-282-1376</b></a>
+</div>
+<p class="src">Ontario's commissioner can order provincial bodies to change their practices, and gains the same power over municipal bodies on 1 January 2027. Checked against <a href="https://www.priv.gc.ca/en/report-a-concern/file-a-formal-privacy-complaint" rel="noopener">priv.gc.ca</a> and <a href="https://www.ipc.on.ca/privacy-individuals/filing-a-privacy-complaint/" rel="noopener">ipc.on.ca</a>.</p>
+</div></article>
+
+<article class="route" id="r-records"><div class="num">08</div><div class="b">
+<h3>You want a government record</h3>
+<p>You can ask Ontario ministries, cities, police and school boards for records they hold, and federal institutions too.</p>
+<ol>
+<li>Ontario and municipal requests cost $5 each. A decision is due in 30 days unless the body extends the time.</li>
+<li>Ministries take requests online through eRequest. For the City of Brampton or Peel police, use their own form.</li>
+<li>Federal requests go through ATIP Online for $5. Asking for your own personal information is free.</li>
+</ol>
+<div class="plates">
+<div class="plate due"><small>Appeal a refusal within</small><b>30 days</b></div>
+<div class="plate info"><small>Request fee</small><b>$5</b></div>
+</div>
+<p class="src">Appeals go to Ontario's Information and Privacy Commissioner and cost $25 for general records or $10 for your own information. Your decision letter gives the exact deadline. Checked against <a href="https://www.ontario.ca/page/how-make-freedom-information-request" rel="noopener">ontario.ca</a> and <a href="https://www.canada.ca/en/treasury-board-secretariat/services/access-information-privacy/access-information/request-information/make-request.html" rel="noopener">canada.ca</a>. The Speak up tab drafts the request.</p>
+</div></article>
+
+<article class="route" id="r-protest"><div class="num">09</div><div class="b">
+<h3>Protest and public assembly</h3>
+<p>The Charter protects expression and peaceful assembly in sections 2(b) and 2(c). Limits on place and manner can apply.</p>
+<ol>
+<li>Read a know-your-rights guide before you go. The <a href="https://ccla.org/wp-content/uploads/2025/09/CCLA_KYR-Protest_Guide-Fall-2025.pdf" rel="noopener">Canadian Civil Liberties Association</a> and the <a href="https://theccf.ca/learn/know-your-rights/" rel="noopener">Canadian Constitution Foundation</a> each publish one.</li>
+<li>In Brampton, By-law 173-2024 bars “nuisance demonstrations” within 100 metres of a place of worship.</li>
+<li>If police detain you, route 01 applies.</li>
+</ol>
+<div class="plates">
+<div class="plate info"><small>Brampton buffer</small><b>100 m</b></div>
+</div>
+<p class="src">Checked against the <a href="https://www.brampton.ca/EN/City-Hall/Bylaws/All%20Bylaws/Protecting%20Places%20of%20Worship%20from%20Public%20Nuisance%20Demonstrations%20By-law%20173-2024.pdf" rel="noopener">by-law text</a>.</p>
+</div></article>
+
+<article class="route" id="r-lawyer"><div class="num">10</div><div class="b">
+<h3>You need a lawyer and cannot pay</h3>
+<p>Four free doors, depending on the problem and your income.</p>
+<ol>
+<li><b>Legal Aid Ontario</b>, <span class="nw">1-800-668-8258</span>, weekdays 8 to 5. The income cut-off is $45,440 for a household of one to four, for duty counsel and criminal certificates.</li>
+<li><b>Community legal clinic</b> for housing and income supports: <span class="nw">905-455-0160</span>.</li>
+<li><b>Pro Bono Ontario</b>, <span class="nw">1-855-255-7256</span>: up to 30 minutes on civil matters such as work, housing and consumer problems. No family, criminal or immigration law.</li>
+<li><b>Law Society Referral Service</b>, <span class="nw">1-855-947-5255</span>: a free consultation of up to 30 minutes with a lawyer or paralegal.</li>
+</ol>
+<div class="plates">
+<a class="plate help" href="tel:18006688258"><small>Legal Aid Ontario</small><b>1-800-668-8258</b></a>
+<div class="plate info"><small>Plain-language guides</small><b>stepstojustice.ca</b></div>
+</div>
+<p class="src">Checked against <a href="https://www.legalaid.on.ca/in-briefs/lao-raising-financial-eligibility-thresholds-beginning-march-3/" rel="noopener">Legal Aid Ontario</a>, <a href="https://www.probonoontario.org/" rel="noopener">Pro Bono Ontario</a> and <a href="https://stepstojustice.ca/" rel="noopener">Steps to Justice</a>.</p>
+</div></article>
+</section>
+
+<style>
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:16px;display:grid;gap:12px}
+.panel h3{font-size:1.5rem;font-weight:600}
+.rows{display:grid;margin:0;padding:0;list-style:none}
+.rows li{display:grid;gap:2px;padding:10px 0;border-top:1px solid var(--rule)}
+.rows li:first-child{border-top:0;padding-top:0}
+.rows b{font:600 1.15rem/1.1 var(--display);letter-spacing:.03em;text-transform:uppercase}
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:4px;font-size:.9rem;color:var(--muted)}
+.form input,.form select,.form textarea{font:400 16px/1.4 var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:10px;width:100%}
+.form textarea{min-height:5.5em;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:10px}
+.out{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);border:1px dashed var(--muted);border-radius:4px;padding:14px;font-size:.95rem}
+.btn{justify-self:start;font:600 1.15rem/1 var(--display);letter-spacing:.06em;text-transform:uppercase;background:var(--sign);color:var(--sign-ink);border:0;border-radius:4px;padding:12px 18px;cursor:pointer}
+.note{font-size:.88rem;color:var(--muted)}
+.tag{justify-self:start;font:600 .85rem/1 var(--display);letter-spacing:.08em;text-transform:uppercase;background:var(--due);color:var(--due-ink);border-radius:3px;padding:4px 7px}
+</style>
+<section class="view" id="view-speak-up" aria-labelledby="h-speak">
+<h2 id="h-speak">Speak up</h2>
+<p class="sub">Representatives act on specific requests from people who live in their riding. In a randomized experiment with Michigan legislators, <a href="https://link.springer.com/article/10.1007/s11109-014-9277-1" rel="noopener">calls from constituents influenced votes</a>.</p>
+
+<div class="panel">
+<h3>Find who represents you</h3>
+<ul class="rows">
+<li><b>Federal</b><span><a href="https://www.ourcommons.ca/en/members" rel="noopener">Find your member of Parliament</a> by postal code. Mail to an MP at the House of Commons needs no stamp.</span></li>
+<li><b>Provincial</b><span><a href="https://www.ola.org/en/members/current" rel="noopener">Find your MPP</a> by street address and postal code.</span></li>
+<li><b>City</b><span>The mayor and your ward councillors are listed at <a href="https://www.brampton.ca" rel="noopener">brampton.ca</a>.</span></li>
+<li><b>Speak at a hearing</b><span>Anyone can <a href="https://www.ola.org/en/apply-committees" rel="noopener">apply to speak to an Ontario committee</a> studying a bill.</span></li>
+</ul>
+</div>
+
+<div class="panel">
+<h3>Write the letter</h3>
+<span class="tag">Example text</span>
+<p class="note">Replace the example with your own words. One issue per letter, name the bill if there is one, and ask for a reply. What you type stays in your browser.</p>
+<div class="form">
+<label for="l-to">To (name and title)<input id="l-to" type="text" autocomplete="off" placeholder="Name, MPP for your riding"></label>
+<label for="l-topic">Topic or bill<input id="l-topic" type="text" autocomplete="off" value="wait times at the Human Rights Tribunal of Ontario"></label>
+<label for="l-stance">What you want<select id="l-stance">
+<option value="question" selected>Ask a question</option>
+<option value="support">Support</option>
+<option value="oppose">Oppose</option>
+<option value="amend">Ask for changes</option>
+</select></label>
+<label for="l-ask">The specific request<textarea id="l-ask">tell me the current average wait from application to hearing, and what is planned to shorten it</textarea></label>
+<label for="l-why">How it affects you or people you know<textarea id="l-why">People have one year to file a claim. That deadline means little if a hearing then takes several more years.</textarea></label>
+<div class="two">
+<label for="l-name">Your name<input id="l-name" type="text" autocomplete="name" placeholder="Your name"></label>
+<label for="l-postal">Your postal code<input id="l-postal" type="text" autocomplete="postal-code" placeholder="L6X 0A0"></label>
+</div>
+</div>
+<div class="out" id="l-out" aria-live="polite"></div>
+<button class="btn" type="button" data-copy="l-out" data-label="Copy letter">Copy letter</button>
+</div>
+
+<div class="panel">
+<h3>Ask for a record</h3>
+<span class="tag">Example text</span>
+<p class="note">A narrow request with a date range gets a faster answer. Each request costs $5. What you type stays in your browser.</p>
+<div class="form">
+<label for="f-level">Who holds the record<select id="f-level">
+<option value="m" selected>City, police or school board</option>
+<option value="p">Ontario ministry or agency</option>
+<option value="f">Federal institution</option>
+</select></label>
+<label for="f-body">Name of the institution<input id="f-body" type="text" autocomplete="off" value="City of Brampton"></label>
+<label for="f-what">Records you want<textarea id="f-what">The number of freedom of information requests the City received in 2025, and the average number of days it took to respond.</textarea></label>
+<div class="two">
+<label for="f-from">From<input id="f-from" type="text" autocomplete="off" value="1 January 2025"></label>
+<label for="f-to">To<input id="f-to" type="text" autocomplete="off" value="31 December 2025"></label>
+</div>
+</div>
+<div class="out" id="f-out" aria-live="polite"></div>
+<p class="note" id="f-where"></p>
+<button class="btn" type="button" data-copy="f-out" data-label="Copy request">Copy request</button>
+</div>
+</section>
+
+<style>
+.sum{display:grid;gap:6px}
+.sum .big{font:700 2.1rem/1.05 var(--display);font-variant-numeric:tabular-nums}
+.ticks{list-style:none;margin:0;padding:0;display:grid}
+.ticks li{border-top:1px solid var(--rule);padding:10px 0}
+.ticks li:first-child{border-top:0;padding-top:0}
+.ticks label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;cursor:pointer}
+.ticks input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--route)}
+.ticks span{display:grid;gap:2px}
+.ticks small{color:var(--muted);font-size:.86rem}
+.ticks input:checked + span b{text-decoration:line-through;text-decoration-thickness:2px}
+</style>
+<section class="view" id="view-plan" aria-labelledby="h-plan">
+<h2 id="h-plan">Your share</h2>
+<p class="sub">Rights hold when many people each carry a small, regular share: some money, some hours, some attention. Set yours.</p>
+
+<div class="panel">
+<h3>Money and time</h3>
+<div class="form two">
+<label for="p-money">Dollars a month<input id="p-money" type="number" inputmode="decimal" min="0" step="5" value="20"></label>
+<label for="p-hours">Hours a month<input id="p-hours" type="number" inputmode="decimal" min="0" step="1" value="2"></label>
+</div>
+<div class="sum" aria-live="polite">
+<p class="big" id="p-year"></p>
+<p id="p-crowd"></p>
+</div>
+<p class="note">The comparison uses the Canadian Civil Liberties Association's 2024 revenue of $2,408,239, from its <a href="https://ccla.org/wp-content/uploads/2025/05/SUMMARYFINANCIALSTATEMENTSCCLACOMBINED-FINAL.pdf" rel="noopener">audited summary</a>. It shows scale and is not a recommendation.</p>
+</div>
+
+<div class="panel">
+<h3>Where money can go</h3>
+<p class="note">Your choice. These groups take different cases and sometimes opposite sides, so read their case lists first.</p>
+<ul class="rows">
+<li><b>Charter litigation</b><span><a href="https://ccla.org" rel="noopener">Canadian Civil Liberties Association</a>, <a href="https://theccf.ca" rel="noopener">Canadian Constitution Foundation</a>, <a href="https://www.jccf.ca" rel="noopener">Justice Centre for Constitutional Freedoms</a>, <a href="https://bccla.org" rel="noopener">BC Civil Liberties Association</a>. The first two both challenged the 2022 use of the Emergencies Act.</span></li>
+<li><b>Free legal help</b><span><a href="https://www.probonoontario.org/" rel="noopener">Pro Bono Ontario</a> runs the free advice hotline on route 10.</span></li>
+<li><b>Local reporting</b><span><a href="https://thepointer.com/brampton" rel="noopener">The Pointer</a> covers Brampton and Mississauga by subscription. Any local outlet you read regularly counts.</span></li>
+</ul>
+</div>
+
+<div class="panel">
+<h3>Twelve-month checklist</h3>
+<p class="note"><span id="tick-count">0 of 8 done</span>. Ticks are saved in this browser only.</p>
+<ul class="ticks">
+<li><label for="t-vote"><input class="tick" id="t-vote" type="checkbox"><span><b>Vote at every level</b><small>Brampton's 2026 municipal turnout was 28.77%. Federal turnout in 2025 was about 68.7%.</small></span></label></li>
+<li><label for="t-reps"><input class="tick" id="t-reps" type="checkbox"><span><b>Save your MP, MPP and councillor contacts</b><small>The Speak up tab links to each lookup.</small></span></label></li>
+<li><label for="t-letter"><input class="tick" id="t-letter" type="checkbox"><span><b>Send one letter or make one call about something specific</b><small>Use the letter builder.</small></span></label></li>
+<li><label for="t-meeting"><input class="tick" id="t-meeting" type="checkbox"><span><b>Watch or attend one council or committee meeting</b><small>Policing budgets, by-laws and zoning are decided where the fewest people vote.</small></span></label></li>
+<li><label for="t-news"><input class="tick" id="t-news" type="checkbox"><span><b>Pay for or regularly read one local news source</b><small>624 local outlets closed in 395 Canadian communities between 2008 and August 2026.</small></span></label></li>
+<li><label for="t-give"><input class="tick" id="t-give" type="checkbox"><span><b>Give to one group that defends rights or gives free legal help</b><small>Pick from the list above or your own.</small></span></label></li>
+<li><label for="t-deadlines"><input class="tick" id="t-deadlines" type="checkbox"><span><b>Learn the deadlines on the Routes tab</b><small>Six months, one year, two years and 30 days are the ones people miss.</small></span></label></li>
+<li><label for="t-other"><input class="tick" id="t-other" type="checkbox"><span><b>Speak up once for the rights of someone you disagree with</b><small>In a Yale experiment, 3.5% of voters punished their own side for breaking democratic rules.</small></span></label></li>
+</ul>
+</div>
+</section>
+
+<style>
+.watch{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.watch li{display:grid;grid-template-columns:7.4rem minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:12px}
+.when{font:700 1.15rem/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase;background:var(--due);color:var(--due-ink);border-radius:4px;padding:8px;align-self:start;text-align:center}
+.when.open{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 2px var(--rule)}
+.watch p + p{margin-top:4px}
+@media (max-width:420px){.watch li{grid-template-columns:minmax(0,1fr)}.when{justify-self:start}}
+footer{font-size:.84rem;color:var(--muted);border-top:1px solid var(--rule);padding-top:14px;display:grid;gap:6px}
+</style>
+<section class="view" id="view-watch" aria-labelledby="h-watch">
+<h2 id="h-watch">What to watch</h2>
+<p class="sub">Dated changes that affect rights in Canada and Ontario, soonest first. Supporters and critics read several of them differently; the links give the detail.</p>
+<ul class="watch">
+<li><div class="when">1 Jan 2027</div><div><p><b>Ontario's privacy commissioner can order cities, police and school boards to change how they handle personal information.</b></p><p class="src">Until then it can mostly only recommend. <a href="https://www.ipc.on.ca/en/resources/forms/file-privacy-complaint-under-ontarios-provincial-and-municipal-privacy-laws" rel="noopener">Source: IPC Ontario</a></p></div></li>
+<li><div class="when">22-23 Mar 2027</div><div><p><b>The Supreme Court hears Saskatchewan v UR Pride Centre, its next case on the notwithstanding clause.</b></p><p class="src">In November 2026 it upheld Quebec's use of the clause for Bill 21, with four of seven judges saying courts can still declare that a shielded law violates rights. <a href="https://litigate.com/the-supreme-court-of-canada-rules-on-bill-21-key-takeaways-from-the-decision" rel="noopener">Source: Lenczner Slaght</a></p></div></li>
+<li><div class="when">14 Jun 2027</div><div><p><b>Part 1 of the Lawful Access Act takes effect.</b></p><p class="src">Police and CSIS get faster access to subscriber and other data. The government presents it as a tool for investigating threats; critics say it lowers the bar for access to personal data. The start date for the rules on providers is not set. <a href="https://www.justice.gc.ca/eng/csj-sjc/pl/c22/" rel="noopener">Source: Justice Canada</a></p></div></li>
+<li><div class="when open">Date not set</div><div><p><b>The Supreme Court hears the federal appeal on the 2022 use of the Emergencies Act.</b></p><p class="src">Two courts found the use unreasonable. Ottawa says their reasoning leaves the Act unusable. <a href="https://globalnews.ca/news/12113125/supreme-court-emergencies-act/" rel="noopener">Source: Global News</a></p></div></li>
+<li><div class="when">Spring 2028</div><div><p><b>Legal Aid Ontario's higher income cut-off of $45,440 runs out unless renewed.</b></p><p class="src"><a href="https://www.legalaid.on.ca/in-briefs/lao-raising-financial-eligibility-thresholds-beginning-march-3/" rel="noopener">Source: Legal Aid Ontario</a></p></div></li>
+<li><div class="when">2029</div><div><p><b>Quebec must renew Bill 21's override of Charter rights or let it lapse.</b></p><p class="src">A use of the notwithstanding clause expires after five years. <a href="https://www.cbc.ca/news/canada/montreal/livestory/quebec-bill-21-supreme-court-of-canada-ruling-9.7434446" rel="noopener">Source: CBC News</a></p></div></li>
+<li><div class="when">Oct 2030</div><div><p><b>Next Brampton municipal election on the current four-year cycle.</b></p><p class="src">Turnout in 2026 was 28.77%. <a href="https://www.brampton.ca/EN/City-Hall/News/Pages/News-Release.aspx/1749" rel="noopener">Source: City of Brampton</a></p></div></li>
+</ul>
+
+<div class="panel">
+<h3>Where to look each month</h3>
+<ul class="rows">
+<li><b>Federal bills</b><span><a href="https://www.parl.ca/legisinfo/en/overview" rel="noopener">LEGISinfo</a> lists every bill before Parliament and its stage.</span></li>
+<li><b>Ontario bills</b><span>The <a href="https://www.ola.org/en" rel="noopener">Legislative Assembly</a> lists current bills and committee hearings.</span></li>
+<li><b>Your MP's votes</b><span><a href="https://openparliament.ca/politicians/" rel="noopener">openparliament.ca</a> shows votes and speeches by postal code.</span></li>
+<li><b>City Hall</b><span>Council agendas and by-laws are posted at <a href="https://www.brampton.ca" rel="noopener">brampton.ca</a>.</span></li>
+</ul>
+</div>
+</section>
+
+<footer>
+<p>Ontario Rights Kit covers Ontario, with Brampton details. It is general information and does not replace advice from a lawyer or legal clinic about your situation.</p>
+<p>Facts checked 20 December 2026 against the official pages linked in each section. Free to copy and share.</p>
+<p>This site sets no cookies, runs no analytics and loads nothing from other sites. Checklist ticks are saved only in your browser.</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var views = ['routes','speak-up','plan','watch'];
+
+  function show(scroll){
+    var h = location.hash.replace('#','');
+    if (views.indexOf(h) < 0) h = 'routes';
+    views.forEach(function(v){
+      $('view-' + v).hidden = v !== h;
+      var a = document.querySelector('[data-view="' + v + '"]');
+      if (v === h) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    });
+    if (scroll) $('exits').scrollIntoView({block:'start'});
+  }
+  addEventListener('hashchange', function(){ show(true); });
+  show(false);
+
+  document.querySelectorAll('[data-jump]').forEach(function(b){
+    b.addEventListener('click', function(){ $(b.dataset.jump).scrollIntoView({behavior:'smooth', block:'start'}); });
+  });
+
+  function val(id, fallback){ var v = $(id).value.trim(); return v || fallback; }
+
+  function letter(){
+    var ask = val('l-ask','[your specific request]');
+    var lines = {
+      question: 'I would like you to ' + ask + '.',
+      support: 'I support this and ask you to ' + ask + '.',
+      oppose: 'I oppose this and ask you to ' + ask + '.',
+      amend: 'I ask you to seek these changes: ' + ask + '.'
+    };
+    $('l-out').textContent =
+      'Dear ' + val('l-to','[name and title]') + ',\n\n' +
+      'I live in your riding (postal code ' + val('l-postal','[postal code]') + '). I am writing about ' + val('l-topic','[topic or bill]') + '.\n\n' +
+      lines[$('l-stance').value] + '\n\n' +
+      val('l-why','[how this affects you]') + '\n\n' +
+      'Please reply in writing and tell me what you will do.\n\n' +
+      'Sincerely,\n' + val('l-name','[your name]');
+  }
+  ['l-to','l-topic','l-stance','l-ask','l-why','l-name','l-postal'].forEach(function(id){
+    $(id).addEventListener('input', letter); $(id).addEventListener('change', letter);
+  });
+  letter();
+
+  var acts = {
+    m: ['Municipal Freedom of Information and Protection of Privacy Act', 'Send it to the institution\'s freedom of information coordinator with the $5 fee. The City of Brampton and Peel police each have their own form.'],
+    p: ['Freedom of Information and Protection of Privacy Act', 'Ontario ministries take requests online through eRequest at ontario.ca, with the $5 fee.'],
+    f: ['Access to Information Act', 'File it through ATIP Online at atip-aiprp.apps.gc.ca, with the $5 fee.']
+  };
+  function record(){
+    var a = acts[$('f-level').value];
+    $('f-out').textContent =
+      'To the Freedom of Information Coordinator, ' + val('f-body','[institution]') + ':\n\n' +
+      'Under the ' + a[0] + ', I request access to the following records:\n\n' +
+      val('f-what','[describe the records]') + '\n\n' +
+      'Date range: ' + val('f-from','[start date]') + ' to ' + val('f-to','[end date]') + '.\n\n' +
+      'Please provide the records in electronic form. If any part is refused, please cite the section relied on. If fees beyond the application fee are expected, please send an estimate before proceeding.';
+    $('f-where').textContent = a[1] + ' A refusal can be appealed; your decision letter gives the deadline.';
+  }
+  ['f-level','f-body','f-what','f-from','f-to'].forEach(function(id){
+    $(id).addEventListener('input', record); $(id).addEventListener('change', record);
+  });
+  record();
+
+  var CCLA = 2408239;
+  function money(n){ return '$' + Math.round(n).toLocaleString('en-CA'); }
+  function plan(){
+    var m = Math.max(0, parseFloat($('p-money').value) || 0);
+    var h = Math.max(0, parseFloat($('p-hours').value) || 0);
+    var year = m * 12, crowd = year * 2000;
+    $('p-year').textContent = money(year) + ' and ' + (h * 12).toLocaleString('en-CA') + ' hours a year';
+    $('p-crowd').textContent = 'If 2,000 people matched you, that is ' + money(crowd) + ' a year, about ' +
+      Math.round(crowd / CCLA * 100) + '% of what one national Charter litigator ran on in 2024.';
+  }
+  ['p-money','p-hours'].forEach(function(id){ $(id).addEventListener('input', plan); });
+  plan();
+
+  var KEY = 'rightskit.ticks.v1';
+  var ticks = Array.prototype.slice.call(document.querySelectorAll('.tick'));
+  var saved = [];
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { saved = []; }
+  function count(){
+    var n = ticks.filter(function(c){ return c.checked; }).length;
+    $('tick-count').textContent = n + ' of ' + ticks.length + ' done';
+  }
+  ticks.forEach(function(c){
+    c.checked = saved.indexOf(c.id) >= 0;
+    c.addEventListener('change', function(){
+      var ids = ticks.filter(function(t){ return t.checked; }).map(function(t){ return t.id; });
+      try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch (e) {}
+      count();
+    });
+  });
+  count();
+
+  var sb = $('share');
+  sb.addEventListener('click', function(){
+    var url = location.origin + location.pathname;
+    var done = function(msg){ sb.textContent = msg; setTimeout(function(){ sb.textContent = sb.dataset.label; }, 2200); };
+    if (navigator.share) {
+      navigator.share({title: 'Ontario Rights Kit', text: 'What to do, where to go and how long you have when a right is on the line.', url: url}).catch(function(){});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function(){ done('Link copied'); }, function(){ done('Copy the address bar'); });
+    } else { done('Copy the address bar'); }
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var el = $(b.dataset.copy);
+      var done = function(msg){ b.textContent = msg; setTimeout(function(){ b.textContent = b.dataset.label; }, 2200); };
+      var select = function(){
+        var r = document.createRange(); r.selectNodeContents(el);
+        var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+        done('Selected, now copy');
+      };
+      try {
+        navigator.clipboard.writeText(el.textContent).then(function(){ done('Copied'); }, select);
+      } catch (e) { select(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
