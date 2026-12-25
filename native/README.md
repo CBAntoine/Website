@@ -15,6 +15,7 @@ through the store instead of Stripe (`../src/mobile/phone.js`).
 
 GitHub builds an app to try on an Android phone after every change to the `markandcut` branch: open the latest run in the
 Actions tab and download `mark-and-cut.apk`. Each build has its own test signature, so uninstall the last one first.
+The build then opens the app on an emulated phone and works through a stair job (`try.mjs`). What it saw is on the run's page.
 
 To build by hand: needs Node 24 and, for Android, Java 21 and the Android SDK. For iPhone, a Mac with Xcode 27.
 

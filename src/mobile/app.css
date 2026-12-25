@@ -27,7 +27,7 @@ header svg, .ghost svg, .saved svg, .ticks svg { width: 1.6rem; height: 1.6rem; 
 .wide { width: 100%; }
 
 /* home */
-#app.home { padding: 0 1.1rem 1rem; }
+#app.home { padding: 0 1.1rem calc(env(safe-area-inset-bottom) + 1rem); }
 .home header { display: flex; justify-content: space-between; align-items: center; padding: calc(env(safe-area-inset-top) + .9rem) 0 1.4rem; }
 .brand { font-weight: 800; font-stretch: 75%; font-size: 1.5rem; }
 .home header button { padding: .5rem 0 .5rem 1rem; color: var(--chalk); text-decoration: underline; text-underline-offset: .15em; }

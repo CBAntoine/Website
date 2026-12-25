@@ -13,7 +13,7 @@ import { PAY, PRICE, SITE } from '../config.js';
 import { TEXT, spoken, pies } from './text.js';
 import { picture } from './pictures.js';
 import { stairParts, roofParts, wallParts, railParts } from './parts.js';
-import { awake, buzz, handOver, inStore, shareLink, storeBuy, storePrices, storeRestore } from './phone.js';
+import { awake, buzz, canSpeak, handOver, hush, inStore, say, shareLink, storeBuy, storePrices, storeRestore } from './phone.js';
 
 const FREE = 2;
 const $ = (q, el = document) => el.querySelector(q);
@@ -189,14 +189,13 @@ function update() {
 
 const steps = () => T.guide[job.type](made);
 let aloud = false;
-const canSpeak = 'speechSynthesis' in window;
 function speak(step) {
   if (!canSpeak) return;
-  speechSynthesis.cancel();
+  hush();
   if (!aloud) return;
   const list = step.list ? step.list.filter((_, i) => !job.ticks.includes(i)).slice(0, 1) : step.nums || [];
   const said = [step.list && job.ticks.length ? '' : step.t, ...list.map((x, i) => spoken(x, T.lang) + (step.tags ? ' ' + step.tags[i] : '')), ...(step.big || [])].filter(Boolean).join('. ');
-  speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(said), { lang: T.lang === 'es' ? 'es-US' : 'en-US', rate: 0.95 }));
+  say(said, T.lang === 'es' ? 'es-US' : 'en-US');
 }
 
 function markScreen() {
@@ -343,7 +342,7 @@ function render() {
   document.documentElement.lang = T.lang;
   if (here.at !== 'home' && job?.id !== here.id) { const j = saved().find(x => x.id === here.id); if (j) open(j.type, null, j.id); else here = { at: 'home' }; }
   awake(here.at === 'mark');
-  if (here.at !== 'mark' && canSpeak) speechSynthesis.cancel();
+  if (here.at !== 'mark' && canSpeak) hush();
   if (here.at === 'home') home(); else if (here.at === 'job') jobScreen(); else markScreen();
   if (here.at !== 'job') scrollTo(0, 0);
 }

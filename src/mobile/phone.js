@@ -1,4 +1,4 @@
-// The few things a store app does differently from the web: sharing files, buying, keeping the screen on, buzzing.
+// The few things a store app does differently from the web: sharing files, buying, talking, keeping the screen on, buzzing.
 const cap = window.Capacitor;
 export const inStore = !!cap?.isNativePlatform?.();
 const P = inStore ? cap.Plugins : {};
@@ -11,6 +11,17 @@ export async function awake(on) {
   } catch { lock = null; /* low battery or not supported: the screen dims as usual */ }
 }
 export function buzz(ms = 8) { if (inStore) P.Haptics?.impact?.({ style: 'LIGHT' }); else navigator.vibrate?.(ms); }
+
+// Android gives store apps no voice inside the page, so they use the phone's own
+export const canSpeak = inStore || 'speechSynthesis' in window;
+export function hush() {
+  if (inStore) P.TextToSpeech.stop().catch(() => {});
+  else if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();   // some phones drop the next words after an idle cancel
+}
+export function say(text, lang) {
+  if (inStore) P.TextToSpeech.speak({ text, lang, rate: 0.95, category: 'playback' }).catch(() => {});
+  else speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang, rate: 0.95 }));
+}
 
 export async function handOver(bytes, name) {
   const type = 'application/pdf';
