@@ -18,8 +18,15 @@ for (let i = 0; i < 60 && !page; i++) {
 }
 if (!page) throw new Error('the app did not open');
 
+const finish = () => {
+  if (wrong.length) said.push('phone log: ' + adb('logcat -d -b crash -t 25', true).replace(/^.*?: /gm, '').trim().slice(0, 1500));
+  console.log(said.join('\n'));
+  if (process.env.GITHUB_ACTIONS) console.log(`::${wrong.length ? 'error' : 'notice'} title=On an emulated phone::${said.join('\n').replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`);
+  process.exit(wrong.length ? 1 : 0);
+};
 const ws = new WebSocket(page.webSocketDebuggerUrl), waiting = new Map(), errors = [];
 await new Promise(r => { ws.onopen = r; });
+ws.onclose = () => { check('the app stays open', false); finish(); };
 ws.onmessage = m => {
   const d = JSON.parse(m.data);
   if (d.id) waiting.get(d.id)(d.result);
@@ -50,15 +57,14 @@ check('ticks off a mark', (await js(`JSON.parse(localStorage.jobs)[0].ticks.leng
 adb('shell input keyevent 4'); await wait(1000);
 check("the phone's back button goes back to the job", !!(await js(`!!document.querySelector('[data-do=start]')`)));
 adb('shell input keyevent 4'); await wait(1000);
+check('and again to the first screen', (await text('h1')).includes('cutting'));
 await tap('[data-do=offer]', 2500);
 check('prices show', (await text('#sheet')).includes('29'), (await text('#sheet .buy')) + ' / ' + (await text('#sheet .buy + .buy')));
-await tap('[data-do=shut]');
+adb('shell input keyevent 4'); await wait(700);
+check('and it closes the prices', !(await js(`document.querySelector('#sheet').open`)) && (await text('h1')).includes('cutting'));
 await tap('[data-type=stairs]', 2000);
 await tap('[data-do=paper]'); await tap('[data-do=pdf]', 5000);
 check('printing opens the share sheet', /Chooser|Resolver/.test(adb('shell dumpsys activity activities', true)), await js(`Capacitor.Plugins.Filesystem.readdir({ path: '', directory: 'CACHE' }).then(r => r.files.map(f => f.name + ' ' + f.size).filter(f => f.includes('pdf')).join(), e => e.message)`));
 check('no errors', !errors.length, errors.join(' | ').slice(0, 600));
 
-console.log(said.join('\n'));
-if (process.env.GITHUB_ACTIONS) console.log(`::${wrong.length ? 'error' : 'notice'} title=On an emulated phone::${said.join('%0A')}`);
-ws.close();
-process.exit(wrong.length ? 1 : 0);
+finish();
