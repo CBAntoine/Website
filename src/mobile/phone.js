@@ -46,10 +46,10 @@ export async function shareLink(text, url) {
   } catch { /* closed without sharing */ }
 }
 
-// Android's back button closes what is open, then goes back a screen, then leaves the app
-if (inStore) P.App.addListener('backButton', ({ canGoBack }) => {
-  const open = document.querySelector('dialog[open]');
-  if (open) open.close(); else if (canGoBack) history.back(); else P.App.minimizeApp();
+// Android's back button closes what is open, then does what the arrow on screen does, then leaves the app
+if (inStore) P.App.addListener('backButton', () => {
+  const open = document.querySelector('dialog[open]'), arrow = document.querySelector('[data-do=back]');
+  if (open) open.close(); else if (arrow) arrow.click(); else P.App.minimizeApp();
 });
 
 // Store purchases. The two products must exist in Google Play and App Store Connect under these ids.

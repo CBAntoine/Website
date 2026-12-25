@@ -34,7 +34,7 @@ ws.onmessage = m => {
 };
 let n = 0;
 const send = (method, params) => new Promise(r => { waiting.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
-const js = async expression => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); return r.exceptionDetails ? `error: ${r.exceptionDetails.exception?.description}` : r.result.value; };
+const js = async expression => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }); return r.exceptionDetails ? `error: ${r.exceptionDetails.exception?.description}` : r.result.value; };
 const tap = async (selector, ms = 700) => { const r = await js(`(() => { const b = document.querySelector('${selector}'); if (!b) return 'missing'; b.click(); return ''; })()`); if (r) check(`tap ${selector}`, false, r); await wait(ms); };
 const text = s => js(`document.querySelector('${s}')?.innerText.replace(/\\s+/g, ' ').trim() ?? ''`);
 await send('Runtime.enable');
