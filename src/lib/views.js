@@ -58,6 +58,7 @@ export function boardView(s, u = 9) {
   for (let i = 0; i < s.t; i++) out.push(poly('waste', P(nose(i)), P(inner(i)), P(nose(i + 1))));
   out.push(poly('waste', P([x0 + 1, 0]), P(nose(0)), P(toe), P(heel), P([x0 + 1, s.W])));
   out.push(poly('waste', P(nose(s.t)), P(seat), P(foot), P([right - 1, s.W]), P([right - 1, 0])));
+  out.push(poly('guide', P(nose(s.t)), P(seat)));                    // the last riser line, before the top cut
   out.push(poly('cut', ...[heel, ...s.boardPts.slice(0, 2 + s.t * 2)].map(P)));
   // tape
   const t0 = P([s.first, 0])[0];
@@ -72,7 +73,43 @@ export function boardView(s, u = 9) {
     out.push(poly('mark', [x, top - 34], [x, top + 10]));
     out.push(text(x, top - 42, fmt(m), 'num'));
   });
-  return { w: W, h: H, items: out };
+  return { w: W, h: H, items: out, P };
+}
+
+// A rafter lying flat, ridge end on the left, measured along its top edge
+export function rafterBoard(f, u = 9) {
+  const x0 = -5, right = f.need + 5, top = 86;
+  const W = Math.round((right - x0) * u), H = Math.round(top + f.d * u + 14);
+  const P = ([X, D]) => [(X - x0) * u, top + D * u];
+  const lean = f.d * f.tan;
+  const out = [poly('stringer', P([x0 + 1, 0]), P([right - 1, 0]), P([right - 1, f.d]), P([x0 + 1, f.d]))];
+  out.push(poly('waste ridge', P([x0 + 1, 0]), P([0, 0]), P([lean, f.d]), P([x0 + 1, f.d])));
+  out.push(poly('waste mouth', P(f.heel), P(f.corner), P(f.inner)));
+  out.push(poly('waste tail', P([f.edge, 0]), P([right - 1, 0]), P([right - 1, f.d]), P([f.edge + lean, f.d])));
+  out.push(poly('cut ridge', P([0, 0]), P([lean, f.d])));
+  out.push(poly('guide', P([f.line, 0]), P(f.corner)));
+  out.push(poly('cut mouth', P(f.heel), P(f.corner), P(f.inner)));
+  out.push(poly('cut tail', P([f.edge, 0]), P([f.edge + lean, f.d])));
+  for (const [X, y] of [[f.line, top - 18], [f.edge, top - 52]]) {
+    out.push(poly('dim', [P([0, 0])[0], y], [P([X, 0])[0], y]), poly('dim', [P([0, 0])[0], y - 7], [P([0, 0])[0], y + 7]), poly('dim', [P([X, 0])[0], y - 7], [P([X, 0])[0], y + 7]));
+    out.push(text(P([X, 0])[0] - 8, y - 8, feet(X), 'num', 'right'));
+  }
+  return { w: W, h: H, items: out, P };
+}
+
+export function railView(p, W = 600) {
+  const post = 3.5, u = Math.min((W - 24) / (p.opening + post * 2), 380 / (p.height + 9));
+  const left = (W - p.opening * u) / 2, top = 14, high = p.height + 7;
+  const P = ([x, y]) => [left + x * u, top + (high - y) * u];
+  const box = (cls, x1, y1, x2, y2) => poly(cls, P([x1, y1]), P([x2, y1]), P([x2, y2]), P([x1, y2]));
+  const out = [box('board', 0, 2, p.opening, 5.5), box('board', 0, p.height - 1.5, p.opening, p.height + 2)];
+  for (const x of p.left) out.push(box('stringer bar', x, 2, x + p.picket, p.height + 2));
+  out.push(box('board', -0.5, p.height + 2, p.opening + 0.5, p.height + 3.2), box('frame', -post, 0, 0, high), box('frame', p.opening, 0, p.opening + post, high));
+  const y = P([0, 0])[1];
+  out.push(poly('ground', [P([-post, 0])[0] - 8, y], [P([p.opening + post, 0])[0] + 8, y]));
+  dimension(out, [P([0, 0])[0], y + 20], [P([p.gap, 0])[0], y + 20], '');
+  out.push(text(P([0, 0])[0], y + 50, `${fmt(p.gap)} gap`, 'num', 'left'), text(P([p.opening, 0])[0], y + 50, `${feet(p.opening)} opening`, 'num', 'right'));
+  return { w: W, h: Math.round(y + 62), items: out, P };
 }
 
 // The printed strip lying on the board, sheet by sheet
@@ -139,7 +176,7 @@ export function wallView(b, W = 600) {
   const out = [box('wall', 0, 0, b.wall, b.height)];
   if (b.base) out.push(box('board', 0, 0, b.wall, b.base));
   if (b.rail) out.push(box('board', 0, b.height - b.rail, b.wall, b.height));
-  for (const x of b.left) out.push(box('board', x, b.base, x + b.batten, b.height - b.rail));
+  for (const x of b.left) out.push(box('board bar', x, b.base, x + b.batten, b.height - b.rail));
   const y = P([0, 0])[1] + 18;
   const g = b.ends ? b.left[0] + b.batten : 0;
   dimension(out, [P([g, 0])[0], y], [P([g + b.gap, 0])[0], y], '');
@@ -148,14 +185,30 @@ export function wallView(b, W = 600) {
   return { w: W, h: H, items: out };
 }
 
-const AREAS = new Set(['frame', 'board', 'stringer', 'waste', 'tape', 'wall', 'sheet']);
+// The triangle you measure with a level: 12 across, the pitch up
+export function pitchView(p, W = 600) {
+  const u = Math.min(420 / 12, 340 / Math.max(1, p.per12)), base = 12 * u, up = p.per12 * u, left = (W - base) / 2 - 20, top = 46, y = top + up;
+  const a = [left, y], b = [left + base, y], c = [left + base, top], t = p.slope, k = 34, len = Math.hypot(1, t), d = 24;   // d: rafter depth in the drawing
+  const out = [poly('stringer', [a[0] - k, a[1] + k * t], [c[0] + k, c[1] - k * t], [c[0] + k + t / len * d * -1, c[1] - k * t - d / len], [a[0] - k + t / len * d * -1, a[1] + k * t - d / len])];
+  out.push(poly('board', [a[0] - 6, y], [b[0] + 18, y], [b[0] + 18, y + 22], [a[0] - 6, y + 22]));                       // the level
+  out.push({ cls: 'sheet', pts: [[left + base / 2 - 26, y + 5], [left + base / 2 + 26, y + 5], [left + base / 2 + 26, y + 17], [left + base / 2 - 26, y + 17]] });
+  dimension(out, [a[0], y + 46], [b[0], y + 46], '');
+  out.push(text((a[0] + b[0]) / 2, y + 76, '12 in along a level', 'num'));
+  dimension(out, [b[0] + 34, y], [b[0] + 34, c[1]], '');
+  out.push(text(b[0] + 48, (y + c[1]) / 2 + 8, `${fmt(p.per12)} in`, 'num', 'left'));
+  out.push(text(a[0] + 74, y - 12, `${p.angle.toFixed(1)}°`, 'num', 'left'));
+  return { w: W, h: Math.round(y + 88), items: out };
+}
+
+const AREAS = new Set(['frame', 'board', 'stringer', 'waste', 'tape', 'wall', 'sheet', 'square']);
+const isArea = cls => AREAS.has(cls.split(' ')[0]);
 const r1 = v => Math.round(v * 10) / 10;
 
 export function svg({ w, h, items }, label, cls = '') {
   const body = items.map(i => {
     if (i.s !== undefined) return `<text x="${r1(i.x)}" y="${r1(i.y)}" class="${i.cls}"${{ left: '', center: ' text-anchor="middle"', right: ' text-anchor="end"' }[i.align]}>${i.s.replace(/\d+\/\d+/g, '<tspan class="f">$&</tspan>')}</text>`;
     const d = i.pts.map(p => p.map(r1).join(' ')).join('L');
-    return `<path class="${i.cls}" d="M${d}${AREAS.has(i.cls) ? 'Z' : ''}"/>`;
+    return `<path class="${i.cls}" d="M${d}${isArea(i.cls) ? 'Z' : ''}"/>`;
   }).join('');
   return `<svg class="view ${cls}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}">${body}</svg>`;
 }
@@ -169,7 +222,7 @@ export function toPdf(p, view, x, y, width) {
   };
   for (const i of view.items) {
     if (i.s !== undefined) p.text(x + i.x * k, y + i.y * k, i.s, { size: (i.cls === 'lbl' ? 18 : 22) * k * 72, bold: i.cls !== 'lbl', align: i.align });
-    else p.poly(i.pts.map(([a, b]) => [x + a * k, y + b * k]), { ...look[i.cls], open: !AREAS.has(i.cls) });
+    else p.poly(i.pts.map(([a, b]) => [x + a * k, y + b * k]), { ...look[i.cls.split(' ')[0]], open: !isArea(i.cls) });
   }
   return view.h * k;
 }

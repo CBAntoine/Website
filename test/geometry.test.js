@@ -4,6 +4,9 @@ import { fmt, feet, parse } from '../src/lib/inches.js';
 import { stairs, buy, CODES } from '../src/lib/stairs.js';
 import { rafters } from '../src/lib/rafters.js';
 import { battens } from '../src/lib/battens.js';
+import { pickets, BALL } from '../src/lib/pickets.js';
+import { pitch } from '../src/lib/pitch.js';
+import { explain } from '../src/lib/practice.js';
 
 const near = (a, b, tol = 1e-9, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} vs ${b}`);
 
@@ -110,4 +113,25 @@ test('lumber buying', () => {
   assert.deepEqual(buy(50.5, 4), { length: 120, per: 2, boards: 2 });
   assert.deepEqual(buy(90, 3), { length: 96, per: 1, boards: 3 });
   assert.equal(buy(241, 3), null);
+});
+
+test('railing gaps are all equal, fill the opening and pass the ball test', () => {
+  for (const code of ['us', 'ca']) for (const picket of [0.75, 1.5, 3.5]) for (let opening = 12; opening <= 144; opening += 1.75) {
+    const p = pickets({ opening, picket, code });
+    assert.ok(p.gap > 0 && p.gap <= BALL[code] - 1 / 8 + 1e-9, `${opening} ${picket} ${code}: ${p.gap}`);
+    near(p.left[0], p.gap); near(opening - p.left.at(-1) - picket, p.gap, 1e-9, 'last gap');
+    p.left.slice(1).forEach((x, i) => near(x - p.left[i] - picket, p.gap));
+    if (p.n > 1) assert.ok((opening - (p.n - 1) * picket) / p.n > BALL[code] - 1 / 8, 'one fewer would not do');
+  }
+  assert.equal(pickets({ opening: 72, count: 12 }).ok, false);
+});
+
+test('roof pitch agrees with the rafter calculator', () => {
+  for (const rise of [3, 6, 7.25, 12]) near(pitch({ rise }).angle, rafters({ span: 288, pitch: rise }).angle);
+  near(pitch({ rise: 12, run: 24 }).per12, 6); near(pitch({ rise: 12 }).percent, 100); near(pitch({ rise: 9 }).perFoot, 15);
+});
+
+test('every sixteenth is named by its own line', () => {
+  assert.match(explain(7), /whole inches.*the 7/); assert.match(explain(7.5), /half/); assert.match(explain(7.75), /third/);
+  assert.match(explain(7.625), /fifth after the 7/); assert.match(explain(7.6875), /number 11/);
 });

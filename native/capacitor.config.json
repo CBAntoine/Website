@@ -1,0 +1,8 @@
+{
+  "appId": "com.markandcut.app",
+  "appName": "Mark & Cut",
+  "webDir": "www",
+  "backgroundColor": "#ffffff",
+  "android": { "path": "android" },
+  "ios": { "path": "ios" }
+}

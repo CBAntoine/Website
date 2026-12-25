@@ -1,10 +1,10 @@
 {
   "name": "markandcut",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.js",
-    "build": "node --test test/*.test.js && node build.mjs"
+    "test": "node --no-warnings --experimental-test-module-mocks --test test/*.test.js",
+    "build": "npm test && node build.mjs"
   }
 }

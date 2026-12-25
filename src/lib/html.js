@@ -1,7 +1,7 @@
 // Result blocks. The build uses them for the first paint, the page uses them on every change.
 import { fmt, feet } from './inches.js';
 import { CODES } from './stairs.js';
-import { stairView, boardView, stripView, roofView, birdsmouthView, wallView, svg } from './views.js';
+import { stairView, boardView, stripView, roofView, birdsmouthView, wallView, railView, pitchView, svg } from './views.js';
 
 // 7 3/16 with the fraction set small, on one line
 const set = s => `<span class="n">${s.replace(/\d+\/\d+/, '<span class="f">$&</span>')}</span>`;
@@ -132,4 +132,48 @@ export function battenResult(b) {
 </div>
 <table class="list"><caption>Left edge of each batten, from the left wall</caption>
   <tbody>${b.left.map((v, i) => `<tr><th scope="row">Batten ${i + 1}</th><td>${n(v)} in</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- railing pickets ---------- */
+
+export const picketAnswer = p => p.gap > 0 ? `<b>${many(p.n, 'baluster')}</b><br><b>${n(p.gap)} in</b> between them` : 'That many will not fit';
+
+export function picketResult(p) {
+  if (p.gap <= 0) return '';
+  const limit = p.code === 'us' ? '4 in' : '100 mm';
+  return `
+<div class="cols">
+  <figure class="drawing">${svg(railView(p), `Railing with ${p.n} evenly spaced balusters between two posts`)}</figure>
+  <div>
+    ${facts([
+      ['Cut', `${p.n} balusters`],
+      ['Spacer block', `Cut one scrap to ${n(p.gap)} in and use it for every gap, the ones at the posts too`],
+      ['From one to the next', `${n(p.gap + p.picket)} in, left edge to left edge`],
+    ])}
+    ${verdicts([[p.ok, p.ok ? `A ${limit} ball will not fit through.` : `A ${limit} ball fits through these gaps. Add a baluster.`]])}
+  </div>
+</div>
+<table class="list"><caption>Left edge of each baluster, from the left post</caption>
+  <tbody>${p.left.map((v, i) => `<tr><th scope="row">Baluster ${i + 1}</th><td>${n(v)} in</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- roof pitch ---------- */
+
+const tidy = x => String(Math.round(x * 10) / 10);
+export const pitchAnswer = p => `<b>${tidy(p.per12)}/12</b> pitch<br><b>${p.angle.toFixed(1)}°</b> or ${tidy(p.percent)}% slope`;
+
+export function pitchResult(p) {
+  const word = p.angle < 9.4 ? 'Low slope. Most asphalt shingles need at least 2/12, and extra underlayment below 4/12.' : p.angle < 18.4 ? 'A gentle roof. Between 2/12 and 4/12, asphalt shingles need a second layer of underlayment.' : p.per12 <= 7 ? 'An ordinary roof, shingled the normal way.' : p.per12 <= 12 ? 'Steep. It needs roof jacks or a harness.' : 'Very steep. It needs full fall protection.';
+  return `
+<div class="cols">
+  <figure class="drawing">${svg(pitchView(p), `A roof that climbs ${fmt(p.per12)} inches in 12`)}</figure>
+  <div>
+    ${facts([
+      ['Rafter per foot of run', `${n(p.perFoot)} in`],
+      ['Roof area', `Floor area times ${p.multiplier.toFixed(3)}`],
+      ['Plumb cut on a saw', `${p.angle.toFixed(1)}°`],
+    ])}
+    <p>${word}</p>
+  </div>
+</div>`;
 }

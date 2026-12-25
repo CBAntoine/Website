@@ -2,6 +2,7 @@
 import { parse, fmt } from '../lib/inches.js';
 import { tape } from './tape.js';
 import { pass, rememberJob } from './pass.js';
+import { payLink } from './source.js';
 
 const $ = id => document.getElementById(id);
 
@@ -60,18 +61,23 @@ export function tool({ main, min, max, lumber, onMain = () => {}, compute, rende
     onMain(form); follow(); update();
   });
 
-  // Print pack
-  const paid = !!pass();
-  $('locked').hidden = paid;
-  $('unlocked').hidden = !paid;
-  for (const a of document.querySelectorAll('[data-pay]')) a.addEventListener('click', rememberJob);
-  $('make').addEventListener('click', () => {
-    const six = parse($('six').value);                             // what the printed 6 in. line really measured
-    const bytes = print(calc, { paper: $('paper').value, grow: six > 5 && six < 7 ? 6 / six : 1 });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), download: file(calc) });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  });
+  if (print) printPack();
+  const phone = $('phone');                                         // the same numbers, opened in the app
+  phone?.addEventListener('click', () => { const q = new URLSearchParams(); for (const f of fields) if (f.value !== initial[f.name] || f === dial) q.set(f.name, f.value); phone.href = `/app/#${phone.dataset.job}?${q}`; });
+
+  function printPack() {
+    const paid = !!pass();
+    $('locked').hidden = paid;
+    $('unlocked').hidden = !paid;
+    for (const a of document.querySelectorAll('[data-pay]')) a.addEventListener('click', () => { rememberJob(); a.href = payLink(a.href); });
+    $('make').addEventListener('click', () => {
+      const six = parse($('six').value);                            // what the printed 6 in. line really measured
+      const bytes = print(calc, { paper: $('paper').value, grow: six > 5 && six < 7 ? 6 / six : 1 });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), download: file(calc) });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    });
+  }
 
   follow(); update();
   return { update, form };

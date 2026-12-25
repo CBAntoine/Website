@@ -1,1 +1,100 @@
-{ "name": "Mark & Cut", "short_name": "Mark & Cut", "description": "Stair stringer, rafter and board and batten layout", "start_url": "/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffcc1a", "icons": [ { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" } ] }
+{
+ "id": "/app/",
+ "name": "Mark & Cut",
+ "short_name": "Mark & Cut",
+ "description": "Stairs, rafters, board and batten and railings, marked step by step.",
+ "lang": "en",
+ "start_url": "/app/",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
+ "categories": [
+  "utilities",
+  "productivity"
+ ],
+ "icons": [
+  {
+   "src": "/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Stairs",
+   "url": "/app/#stairs",
+   "icons": [
+    {
+     "src": "/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Rafters",
+   "url": "/app/#rafters",
+   "icons": [
+    {
+     "src": "/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Board and batten",
+   "url": "/app/#battens",
+   "icons": [
+    {
+     "src": "/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Railing",
+   "url": "/app/#pickets",
+   "icons": [
+    {
+     "src": "/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "/app-1.jpg",
+   "sizes": "780x1688",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Set the rise and the stairs change with it"
+  },
+  {
+   "src": "/app-2.jpg",
+   "sizes": "780x1688",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Tick off each mark as you make it"
+  },
+  {
+   "src": "/app-3.jpg",
+   "sizes": "780x1688",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "See which numbers go on the square"
+  }
+ ]
+}

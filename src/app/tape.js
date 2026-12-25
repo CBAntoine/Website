@@ -1,7 +1,5 @@
 // A tape measure you drag. It is a plain scroll container, so phones give it momentum for free.
-const PPI = 64;
-
-export function tape(el, { min, max, lumber = true, onInput }) {
+export function tape(el, { min, max, lumber = true, ppi: PPI = 64, onInput }) {
   const run = document.createElement('div');
   run.className = 'run';
   run.style.width = max * PPI + 'px';

@@ -2,7 +2,7 @@
 import { pdf, textWidth } from './pdf.js';
 import { fmt, feet } from './inches.js';
 import { CODES } from './stairs.js';
-import { stairView, boardView, roofView, birdsmouthView, wallView, toPdf } from './views.js';
+import { stairView, roofView, wallView, railView, toPdf } from './views.js';
 
 export const PAPER = { letter: [8.5, 11], a4: [210 / 25.4, 297 / 25.4] };
 const SITE = 'markandcut.netlify.app';
@@ -260,5 +260,21 @@ export function battenPack(b, { paper = 'letter' } = {}) {
   const lead = Math.min(0.215, (h - y - 1.1) / (b.n + 1));
   rows(p, 0.6, y, col, 'Left edge of each batten, from the left wall', b.left.map((v, i) => [`Batten ${i + 1}`, `${fmt(v)} in`]), { lead, size: lead < 0.17 ? 8 : 10 });
   rows(p, x2, y, col, 'Cut', [['Battens', `${b.n} at ${fmt(b.cut)} in`], ['Spacer block, one piece', `${fmt(b.gap)} in`], ['Top rail', feet(b.wall)], ['Baseboard', feet(b.wall)]]);
+  return doc.bytes();
+}
+
+export function railPack(r, { paper = 'letter' } = {}) {
+  const size = PAPER[paper];
+  const [w, h] = size;
+  const doc = pdf(`Railing, ${feet(r.opening)} opening`);
+  const p = sheet(doc, size, 'Railing job sheet', `${feet(r.opening)} between posts: ${r.n} pickets, ${fmt(r.picket)} in wide, with ${fmt(r.gap)} in between them.`);
+  const view = railView(r);
+  const vw = Math.min(w - 1.2, 3.3 * view.w / view.h);
+  const y = 1.3 + toPdf(p, view, (w - vw) / 2, 1.3, vw) + 0.3;
+  const col = (w - 1.6) / 2, x2 = 1 + col;
+  const lead = Math.min(0.215, (h - y - 1.1) / (r.n + 1));
+  rows(p, 0.6, y, col, 'Left edge of each picket, from the left post', r.left.map((v, i) => [`Picket ${i + 1}`, `${fmt(v)} in`]), { lead, size: lead < 0.17 ? 8 : 10 });
+  const next = rows(p, x2, y, col, 'Cut', [['Pickets', `${r.n} at ${fmt(r.height)} in`], ['Spacer block, one piece', `${fmt(r.gap)} in`], ['Top and bottom rails', feet(r.opening)]]);
+  wrap(p, x2, next, col, r.ok ? `A ${r.code === 'us' ? '4 in' : '100 mm'} ball must not fit through any gap. Yours are ${fmt(r.gap)} in.` : `These gaps are too wide. A ${r.code === 'us' ? '4 in' : '100 mm'} ball must not fit through.`, { bold: !r.ok });
   return doc.bytes();
 }
